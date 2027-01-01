@@ -54,7 +54,7 @@ button, .button, input, select, textarea { font: inherit; color: inherit; }
 button, .button { display: inline-flex; align-items: center; justify-content: center; gap: 0.4em; min-height: 42px; padding: 0.35rem 0.9rem; border: 1px solid var(--edge); border-radius: 6px; background: var(--strip); cursor: pointer; text-decoration: none; touch-action: manipulation; }
 button:hover, .button:hover { border-color: var(--accent); }
 button:disabled { opacity: 0.5; cursor: default; }
-button.main, button[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+button.main, a.main, button[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 button.plain { background: none; border-color: transparent; color: var(--soft); }
 button.plain:hover { color: var(--ink); }
 button.link { display: inline; min-height: 0; padding: 0; border: 0; background: none; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; text-align: left; border-radius: 2px; }
@@ -320,3 +320,11 @@ h3.v-proven::before { content: '✓ '; } h3.v-proven { font-size: 1.15rem; }
 .top .main { white-space: nowrap; } @media (max-width: 999px) { h1.title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .top:has(h1) .facts .link { display: none; } }
 .web:has(.chosen) .web-tools { visibility: hidden; }
 .get-app { display: grid; gap: 10px; justify-items: start; max-width: 60ch; } .get-app ol { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; } .get-app progress { width: min(360px, 100%); }
+
+/* ---- account ---- */
+.corner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.account { display: grid; gap: 12px; max-width: 24rem; margin-block: 12px; }
+.account label { display: grid; gap: 4px; font-weight: 600; } .account label small, .account label input { font-weight: 400; } .account input { width: 100%; }
+.secret { display: flex; gap: 6px; } .secret input { flex: 1; min-width: 0; }
+.account .code { font-size: 1.5rem; letter-spacing: 0.2em; }
+.soft { color: var(--soft); }

@@ -34,7 +34,7 @@ for file in sys.argv[1:3]:
         for up in here.parents[:3]:
             found = found or (texts(up) if p["name"].startswith("phase") or p["name"] in ("engine",) else [])
         packages[f"{p['name']} {p['version']}"] = (p["license"] or "see below", p["repository"] or "", found)
-for name in ["react", "react-dom", "scheduler", "@fontsource-variable/commissioner", "@fontsource/grenze"]:
+for name in ["react", "react-dom", "scheduler", "@fontsource-variable/commissioner", "@fontsource/grenze", *sorted("@supabase/" + p.name for p in (Path(sys.argv[3]) / "@supabase").iterdir())]:
     here = Path(sys.argv[3]) / name
     p = json.loads((here / "package.json").read_text())
     packages[f"{name} {p['version']}"] = (p.get("license", ""), p.get("homepage", ""), texts(here))

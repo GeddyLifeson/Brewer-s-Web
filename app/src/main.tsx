@@ -4,7 +4,9 @@ import '@fontsource/grenze/latin-600.css'
 import './style.css'
 import { useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
+import { wake } from './account'
 import { keepFresh } from './Install'
+import { program } from './program'
 import { DeckView } from './DeckView'
 import { start, useStatus } from './engine'
 import { Home, Loading } from './Home'
@@ -25,10 +27,11 @@ function App() {
         history.replaceState(null, '', location.pathname)
         visit(d)
       }, () => toast('That link is damaged, so the deck could not be read'))
-    void load().then(shared, () => toast('Your decks could not be read from this device'))
+    void load().then(() => (void shared(), void wake(toast)), () => toast('Your decks could not be read from this device'))
     addEventListener('hashchange', shared)
     void navigator.storage?.persist?.()
-    keepFresh()
+    if (!program) keepFresh()
+    program?.onUpdate(() => toast('A new version is ready', ['Restart now', () => program!.restart()]))
     return () => removeEventListener('hashchange', shared)
   }, [ready])
   if (!ready || !loaded) return <Loading />

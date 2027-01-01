@@ -1,3 +1,4 @@
+import { SETUP } from './program'
 import { useEffect, useReducer } from 'react'
 import { useStatus } from './engine'
 import type { Manifest } from './types'
@@ -21,6 +22,7 @@ const tell = () => watching.forEach(f => f())
 addEventListener('beforeinstallprompt', e => (e.preventDefault(), (ask = e as Ask), tell()))
 addEventListener('appinstalled', () => ((ask = null), tell()))
 
+const windows = /Windows/.test(navigator.userAgent)
 export const saved = () => localStorage.getItem('full') !== null
 
 async function download(m: Manifest, quiet = false) {
@@ -85,7 +87,14 @@ export function GetApp() {
   const elsewhere = !inApp && (iphone || macSafari)
   return (
     <div className="get-app">
-      {elsewhere ? (
+      {windows && !inApp && (
+        <>
+          <a className="button main" href={SETUP}>Download for Windows</a>
+          <p>A normal Windows program with its own window and icon. Everything works without internet, and it updates itself. About 180 MB. Windows may say it does not know the program yet: choose More info, then Run anyway.</p>
+          <p>Decks made here do not move by themselves. Bring one over with its link from Share, and open it in the program with “A list”.</p>
+        </>
+      )}
+      {windows && !inApp ? null : elsewhere ? (
         <>
           <p>Use it here in the browser, or install it to have it without internet:</p>
           <ol>

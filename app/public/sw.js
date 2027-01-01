@@ -29,7 +29,8 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url)
   if (e.request.method !== 'GET') return
   if (url.hostname === 'cards.scryfall.io') return e.respondWith(first(PICTURES, e.request))
-  if (url.origin !== location.origin) return
+  // The Windows program has its own files; only pictures need keeping there.
+  if (url.origin !== location.origin || url.protocol === 'app:') return
   const home = new URL('./', self.registration.scope).href
   if (e.request.mode === 'navigate') return e.respondWith(fresh(APP, new Request(home)))
   // Names with a fingerprint never change; everything else is asked for again when online.

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { ask, need, status } from './engine'
+import { program, SITE } from './program'
 import type { Deck, Proven } from './types'
 
 // ---- a very small store on the device ----
@@ -101,6 +102,84 @@ export async function load() {
   tell()
 }
 
+// ---- what an account keeps in step ----
+export const onSaved = { current: () => {} }
+type Kept = { changed: number; body: unknown }
+const stamp = (k: string) => Number(localStorage.getItem('at:' + k)) || 1
+/** Everything on this device that belongs in an account, by key. */
+export async function mine() {
+  const out = new Map<string, Kept>()
+  const decks = await all<Saved>('decks')
+  decks.forEach(d => out.set('deck/' + d.id, { changed: d.changed, body: d }))
+  const here = new Set(decks.map(d => d.id))
+  for (const k of await db<string[]>('backups', 'readonly', o => o.getAllKeys())) {
+    const [v, id, when] = k.split('/')
+    if (v === 'v' && here.has(id)) out.set(k, { changed: Number(when), body: await db('backups', 'readonly', o => o.get(k)) })
+  }
+  if (store.owned.size || stamp('owned') > 1) out.set('owned', { changed: stamp('owned'), body: [...store.owned] })
+  if (Object.keys(store.rulings).length || stamp('rulings') > 1) out.set('rulings', { changed: stamp('rulings'), body: store.rulings })
+  return out
+}
+/** Puts something from the account on this device, unless it was changed here in the meantime. */
+export async function take(key: string, body: unknown, changed: number) {
+  if (key === 'owned' || key === 'rulings') {
+    // The first time, what was marked on this device is added to what the account has.
+    const first = stamp(key) === 1
+    if (key === 'owned') store.owned = new Set([...(body as string[]), ...(first ? store.owned : [])])
+    else store.rulings = { ...(first ? store.rulings : {}), ...(body as Record<string, boolean>) }
+    localStorage.setItem('at:' + key, String(changed))
+    await put('things', key, key === 'owned' ? [...store.owned] : store.rulings)
+  } else if (key.startsWith('v/')) {
+    await db('backups', 'readwrite', o => (body ? o.put(body, key) : o.delete(key)))
+  } else if (key.startsWith('deck/')) {
+    const id = key.slice(5)
+    const old = store.decks.find(d => d.id === id)
+    if (old && old.changed >= changed) return
+    if (body) {
+      const d = await unpack(body as Saved)
+      // Somebody may have changed it while this was read.
+      if ((store.decks.find(x => x.id === id)?.changed ?? 0) >= changed) return
+      await put('decks', id, body)
+      store.decks = [d, ...store.decks.filter(x => x.id !== id)].sort((a, b) => b.changed - a.changed)
+      if (store.now?.id === id && !store.guest) {
+        past = [...past.slice(-99), store.now]
+        future = []
+        store.now = d
+      }
+    } else {
+      clearTimeout(saving.get(id))
+      saving.delete(id)
+      await db('decks', 'readwrite', o => o.delete(id))
+      store.decks = store.decks.filter(x => x.id !== id)
+      if (store.now?.id === id && !store.guest) store.now = null
+    }
+  }
+  tell()
+}
+/** Things removed on this device, so an account removes them too instead of bringing them back. */
+export const gone = async () => (await db<Record<string, number> | undefined>('things', 'readonly', o => o.get('gone'))) ?? {}
+async function markGone(keys: string[]) {
+  await put('things', 'gone', { ...(await gone()), ...Object.fromEntries(keys.map(k => [k, Date.now()])) })
+  onSaved.current()
+}
+export async function tellGone(keys: string[]) {
+  const g = await gone()
+  keys.forEach(k => delete g[k])
+  await put('things', 'gone', g)
+}
+/** Takes every deck off this device, after they are safe in an account. */
+export async function emptyDevice() {
+  saving.forEach(t => clearTimeout(t))
+  saving.clear()
+  for (const s of ['decks', 'backups', 'things']) await db(s, 'readwrite', o => o.clear())
+  ;['last', 'rescue', 'at:owned', 'at:rulings'].forEach(k => localStorage.removeItem(k))
+  store.decks = []
+  store.now = null
+  store.owned = new Set()
+  store.rulings = {}
+  tell()
+}
+
 const saving = new Map<string, number>()
 function save(d: Deck) {
   clearTimeout(saving.get(d.id))
@@ -116,6 +195,7 @@ async function write(d: Deck) {
   await put('backups', key, s)
   const keys = (await db<string[]>('backups', 'readonly', o => o.getAllKeys())).filter(k => k.startsWith(d.id)).sort()
   for (const k of keys.slice(0, -20)) await db('backups', 'readwrite', o => o.delete(k))
+  onSaved.current()
 }
 const hurry = () => {
   if (!store.now || !saving.has(store.now.id)) return
@@ -134,6 +214,9 @@ function show(d: Deck) {
   tell()
 }
 
+/** Always later than before, even where the clock of another device runs ahead. */
+const later = (d: Deck) => Math.max(Date.now(), d.changed + 1)
+
 export const refuse = { current: () => {} }
 /** Every change goes through here, so every change can be undone. */
 export function change(f: (d: Deck) => Partial<Deck>) {
@@ -142,19 +225,19 @@ export function change(f: (d: Deck) => Partial<Deck>) {
   if (store.guest) return refuse.current()
   past = [...past.slice(-99), d]
   future = []
-  show({ ...d, ...f(d), changed: Date.now() })
+  show({ ...d, ...f(d), changed: later(d) })
 }
 export function undo() {
   const d = past.pop()
   if (!d || !store.now) return
   future.push(store.now)
-  show({ ...d, changed: Date.now() })
+  show({ ...d, changed: later(store.now) })
 }
 export function redo() {
   const d = future.pop()
   if (!d || !store.now) return
   past.push(store.now)
-  show({ ...d, changed: Date.now() })
+  show({ ...d, changed: later(store.now) })
 }
 export function openDeck(d: Deck | null) {
   past = []
@@ -174,9 +257,13 @@ export function visit(d: Deck) {
 }
 export async function removeDeck(d: Deck) {
   clearTimeout(saving.get(d.id))
+  saving.delete(d.id)
   await db('decks', 'readwrite', o => o.delete(d.id))
+  const named = (await db<string[]>('backups', 'readonly', o => o.getAllKeys())).filter(k => k.startsWith(`v/${d.id}/`))
+  for (const k of named) await db('backups', 'readwrite', o => o.delete(k))
   store.decks = store.decks.filter(x => x.id !== d.id)
   tell()
+  await markGone(['deck/' + d.id, ...named])
 }
 export async function backups(id: string): Promise<{ when: number; deck: () => Promise<Deck> }[]> {
   const list = (await Promise.all((await db<string[]>('backups', 'readonly', o => o.getAllKeys())).filter(k => k.startsWith(id)).map(k => db<Saved>('backups', 'readonly', o => o.get(k))))).sort((a, b) => b.changed - a.changed)
@@ -188,6 +275,7 @@ export type Version = { key: string; name: string; when: number; deck: () => Pro
 export async function saveVersion(name: string) {
   const d = store.now
   if (d && !store.guest) await put('backups', `v/${d.id}/${Date.now()}`, { ...(await pack(d)), name })
+  onSaved.current()
 }
 export async function versions(id: string): Promise<Version[]> {
   const keys = (await db<string[]>('backups', 'readonly', o => o.getAllKeys())).filter(k => k.startsWith(`v/${id}/`)).sort().reverse()
@@ -196,7 +284,7 @@ export async function versions(id: string): Promise<Version[]> {
     return { key, name: s.name, when: Number(key.split('/')[2]), deck: () => unpack(s) }
   }))
 }
-export const dropVersion = (key: string) => db('backups', 'readwrite', o => o.delete(key))
+export const dropVersion = (key: string) => db('backups', 'readwrite', o => o.delete(key)).then(() => markGone([key]))
 
 export const count = (d: Deck, c: number) => d.cards.find(x => x[0] === c)?.[1] ?? 0
 export const has = (d: Deck, c: number) => d.commanders.includes(c) || count(d, c) > 0
@@ -240,13 +328,17 @@ export function newTag(name = 'New tag', cards: number[] = []) {
 export async function own(id: string, yes: boolean) {
   yes ? store.owned.add(id) : store.owned.delete(id)
   tell()
+  localStorage.setItem('at:owned', String(Date.now()))
   await put('things', 'owned', [...store.owned])
+  onSaved.current()
 }
 export async function rule(cards: number[], works: boolean | null) {
   const key = (await ask<string[]>('ids', cards)).sort().join('+')
   works === null ? delete store.rulings[key] : (store.rulings[key] = works)
   tell()
+  localStorage.setItem('at:rulings', String(Date.now()))
   await put('things', 'rulings', store.rulings)
+  onSaved.current()
 }
 export const saveProven = (p: Proven) => change(d => ({ proven: [...d.proven.filter(x => x.cards.join() !== p.cards.join()), p] }))
 export function setting(k: 'size' | 'light' | 'ideas' | 'sound', v: string) {
@@ -267,7 +359,7 @@ export async function link(d: Deck) {
   const out = [1, d.commanders.length, name.length, ...name]
   cards.forEach((c, k) => out.push(Math.min(list[k][1], 255), ...hex(c.id)))
   const text = btoa(String.fromCharCode(...out)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
-  return new URL('./', location.href).href + '#d=' + text
+  return (program ? SITE : new URL('./', location.href).href) + '#d=' + text
 }
 export async function fromLink(hash: string): Promise<Deck | null> {
   const m = /#d=([\w-]+)/.exec(hash)

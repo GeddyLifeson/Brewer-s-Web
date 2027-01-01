@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { ask, useAsk, useStatus } from './engine'
 import { QUESTIONS, START, type Answer } from './interview'
 import { Name, Picture, Sheet, toast } from './pieces'
+import { AccountButton } from './Account'
+import { program } from './program'
 import { blank, fromLink, openDeck, removeDeck, size, useStore } from './store'
 import { COLORS, mask, table } from './theme'
 import { useCard } from './engine'
@@ -32,7 +34,7 @@ export function Home() {
     <main className="home" style={table(decks[0]?.commanders[0] !== undefined ? 0 : 0)}>
       <header className="masthead">
         <h1>Lotusweft</h1>
-        <button className="plain" onClick={() => setAbout(true)}>Settings and credits</button>
+        <span className="corner"><AccountButton /><button className="plain" onClick={() => setAbout(true)}>Settings and credits</button></span>
       </header>
       <section>
         <h2>Start a deck from</h2>
@@ -54,7 +56,7 @@ export function Home() {
         <Strangers />
       </section>
       {start && <Starter kind={start} close={() => setStart(null)} />}
-      {!saved() && <section><h2>Get the app</h2><GetApp /></section>}
+      {!program && !saved() && <section><h2>Get the app</h2><GetApp /></section>}
       {about && <About close={() => setAbout(false)} />}
     </main>
   )

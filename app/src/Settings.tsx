@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useStatus } from './engine'
 import { GetApp } from './Install'
 import { Sheet } from './pieces'
+import { program } from './program'
 import { setting, useStore } from './store'
 
 export function About({ close }: { close: () => void }) {
@@ -28,8 +29,8 @@ export function About({ close }: { close: () => void }) {
         <p><button className="link" onClick={() => (localStorage.removeItem('toured'), localStorage.removeItem('hints'), close())}>Show the tour and hints again</button></p>
       </section>
       <section>
-        <h3>Get the app</h3>
-        <GetApp />
+        <h3>{program ? 'The program' : 'Get the app'}</h3>
+        {program ? <p>Everything works without internet. New cards and new versions arrive by themselves when you are online.</p> : <GetApp />}
         <p>{room}</p>
       </section>
       <section>
@@ -40,7 +41,7 @@ export function About({ close }: { close: () => void }) {
       <section>
         <h3>The small print</h3>
         <p>Lotusweft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
-        <p>Free, with no accounts and no tracking. Your decks stay on this device. The code is open under the MIT licence.</p>
+        <p>Free, with no ads and no tracking. Your decks stay on this device. If you make an account, they are also saved there, with your email address, until you delete them. The code is open under the MIT licence.</p>
       </section>
     </Sheet>
   )

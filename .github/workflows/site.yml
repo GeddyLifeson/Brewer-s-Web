@@ -13,10 +13,9 @@ permissions:
   id-token: write
 concurrency: { group: pages, cancel-in-progress: false }
 jobs:
-  site:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -47,5 +46,47 @@ jobs:
       - run: ./assemble.sh site
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
+      # The free database sleeps when nobody asks it anything for a week.
+      - name: Keep the account database awake
+        if: always()
+        continue-on-error: true
+        run: curl -fsS -X POST https://zqzyssbihzczowbgdubu.supabase.co/rest/v1/rpc/stay_awake -H "apikey:sb_publishable_555vqlGRjH--2wjYVj3zjw__iUqFySY"
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+
+  # The Windows program: the same files in a window of their own. Installed and started
+  # for real before it is offered to anybody.
+  windows:
+    needs: build
+    if: github.event_name != 'schedule'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions: { contents: write }
+    defaults: { run: { shell: bash, working-directory: desktop } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
+      - uses: actions/download-artifact@v4
+        with: { name: github-pages, path: desktop/packed }
+      - run: mkdir site && tar -xf packed/artifact.tar -C site
+      - run: npm ci && npm version --no-git-tag-version "1.0.${{ github.run_number }}" && npm run pack
+      - name: Install it and start it
+        shell: pwsh
+        run: |
+          Start-Process dist/Lotusweft-Setup.exe -ArgumentList '/S' -Wait
+          $exe = "$env:LOCALAPPDATA/Programs/lotusweft/Lotusweft.exe"
+          $p = Start-Process $exe -ArgumentList '--check' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "It did not start: $($p.ExitCode)" }
+      - name: Offer it
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" --target "$GITHUB_SHA" --title "Lotusweft 1.0.${{ github.run_number }}" \
+            --notes "For Windows: download Lotusweft-Setup.exe and open it. Windows may say it does not know the program yet: choose More info, then Run anyway." \
+            dist/Lotusweft-Setup.exe dist/Lotusweft-Setup.exe.blockmap dist/latest.yml
