@@ -34,9 +34,9 @@ self.addEventListener('fetch', e => {
   const home = new URL('./', self.registration.scope).href
   // Only the builder is one page; the commander and precon pages are their own.
   const own = url.pathname === new URL(home).pathname || url.pathname.endsWith('/index.html')
-  if (e.request.mode === 'navigate') return e.respondWith(own ? fresh(APP, new Request(home)) : fetch(e.request).catch(() => caches.match(home, { cacheName: APP })))
+  if (e.request.mode === 'navigate') return e.respondWith(url.pathname.endsWith('/play/') ? fresh(APP, e.request) : own ? fresh(APP, new Request(home)) : fetch(e.request).catch(() => caches.match(home, { cacheName: APP })))
   if (/^\/(fonts\/|pages\.)/.test(url.pathname)) return
   // Names with a fingerprint never change; everything else is asked for again when online.
   const fixed = /-[\w-]{8,}\.\w+$/.test(url.pathname) || url.search.startsWith('?v=')
-  e.respondWith((fixed ? first : fresh)(url.pathname.includes('/data/') || url.pathname.includes('/lab/') ? DATA : APP, e.request))
+  e.respondWith((fixed ? first : fresh)(/\/(data|lab|play)\//.test(url.pathname) ? DATA : APP, e.request))
 })

@@ -6,13 +6,16 @@ import { defineConfig } from 'vite'
 
 // Card data and the lab are built elsewhere and copied next to the app when it is
 // published. While developing they are served from where they are built.
-const outside = { '/data/': '../data', '/lab/': '../lab/built' }
+const outside = { '/data/': '../data', '/lab/': '../lab/built', '/play/': '../table/built' }
 
 const lab = createHash('sha256')
-for (const f of ['brewers_lab.js', 'brewers_lab.wasm.gz', 'lab-cards.json']) if (existsSync('../lab/built/' + f)) lab.update(readFileSync('../lab/built/' + f))
+for (const f of ['brewers_lab.js', 'brewers_lab.wasm.gz']) if (existsSync('../lab/built/' + f)) lab.update(readFileSync('../lab/built/' + f))
+
+// Worked out the same way in table/vite.config.ts, so both ask for the cards at one address.
+const cards = createHash('sha256').update(readFileSync('../table/built/cards.bin')).digest('hex').slice(0, 10)
 
 export default defineConfig({
-  define: { __LAB__: JSON.stringify(lab.digest('hex').slice(0, 10)) },
+  define: { __LAB__: JSON.stringify(lab.digest('hex').slice(0, 10)), __CARDS__: JSON.stringify(cards) },
   base: './',
   worker: { format: 'es' },
   build: { target: 'es2022', assetsInlineLimit: 0 },

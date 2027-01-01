@@ -1,0 +1,70 @@
+// phase's own build settings, minus what only its website needs, plus our entry page.
+import path from 'node:path'
+import { createHash } from 'node:crypto'
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import type { Plugin } from 'vite'
+process.env.DATA_BASE_URL = '/__table'
+process.env.CARD_DATA_URL = '/__table/card-data.json'
+process.env.ENGINE_WASM_URL = '/__table/engine.wasm'
+const { default: theirs } = await import('../vite.config')
+const out = process.env.TABLE_OUT!
+const stamp = createHash('sha256').update(readFileSync(path.join(out, 'engine.wasm.gz'))).update(readFileSync(path.join(out, 'cards.bin'))).update(readFileSync(path.join(out, 'pictures.bin'))).digest('hex').slice(0, 10)
+const cards = createHash('sha256').update(readFileSync(path.join(out, 'cards.bin'))).digest('hex').slice(0, 10)
+// Words that name phase's site or lead to its menus. phase is credited in the menu and in THIRD-PARTY.txt.
+const words: Plugin = {
+  name: 'lotusweft-words', enforce: 'pre',
+  transform: (code, id) => (/locales\/en\/\w+\.json/.test(id) ? { code: code.replaceAll('phase.rs hit', 'The table hit').replaceAll('phase.rs lost', 'The table lost').replaceAll('phase.rs has been', 'The table has been').replaceAll('phase.rs is waiting', 'The table is waiting').replaceAll('version of phase.rs', 'version of the table').replaceAll('Phase skips are automatic. Use stops or Full Control when you want paper-style priority windows.', 'Steps where you have nothing to do are skipped for you. To stop at one anyway, pick it in the turn bar.').replaceAll('Learn Flow', 'Show me').replace(/"(mainMenu|returnToMenu|backToMenu)": "[^"]*"/g, '"$1": "Back to the deck"'), map: null } : undefined),
+}
+// A problem seen here is ours to look at first, so reports come to us and not to phase.
+const reports: Plugin = {
+  name: 'lotusweft-reports', enforce: 'pre',
+  transform: (code, id) => (/components\/modal\/\w+\.tsx/.test(id) && code.includes('/issues/new') ? { code: code.replace('${__GIT_REPO_URL__}/issues/new', 'https://github.com/GeddyLifeson/Brewer-s-Web/issues/new'), map: null } : undefined),
+}
+// Lotusweft keeps the table for offline use itself, so phase's own service worker stays out.
+const quiet: Plugin = {
+  name: 'lotusweft-no-worker',
+  resolveId: id => (id === 'virtual:pwa-register' ? '\0no-worker' : undefined),
+  load: id => (id === '\0no-worker' ? 'export const registerSW = () => async () => {}' : undefined),
+}
+// The style builder looks for class names beside the entry page; they are in phase's folder.
+const styles: Plugin = {
+  name: 'lotusweft-styles', enforce: 'pre',
+  transform: (code, id) => (/src\/index\.css/.test(id) ? { code: code.replace('@import "tailwindcss";', '@import "tailwindcss" source("./");'), map: null } : undefined),
+}
+// Panels painted in fixed night blues take our petrol instead. Done on the finished style sheet,
+// where a class name holding the same number is written with a backslash and so stays as it is.
+const PAINT: Record<string, string> = {
+  '0b1020': '0f3a46', '171e2a': '154b55', '1b183e': '154b55', '0a0f1b': '0a2f3c', '090d18': '0b333f', '060a16': '0a2a36', '020617': '08242f', '0f172a': '0f3a46', '1a1a2e': '0f3a46', '111827': '0f3a46', '1f2937': '154b55',
+  '67e8f9': '7ad7c8', '22d3ee': '56c9ba', '38bdf8': '3cc0b2', '06b6d4': '3cc0b2', '818cf8': '7ad7c8', 'fbbf24': 'ffc23d', 'f59e0b': 'ffc23d', 'fcd34d': 'ffd566', 'fb923c': 'ff7a38', '34d399': 'b6cb5d', '10b981': 'a9bf4f', '94a3b8': 'a3c0b9', 'e2e8f0': 'f3e7cb',
+}
+const paint: Plugin = {
+  name: 'lotusweft-paint', enforce: 'post',
+  generateBundle(_, files) {
+    for (const f of Object.values(files)) if (f.type === 'asset' && f.fileName.endsWith('.css')) f.source = String(f.source).replace(/(?<!\\)#([0-9a-f]{6})(?=[0-9a-f]{2}\b|[^0-9a-f\w-])/gi, (all, hex) => (PAINT[hex.toLowerCase()] ? '#' + PAINT[hex.toLowerCase()] : all))
+  },
+}
+// Everything the offline download has to fetch, with its size.
+const list: Plugin = {
+  name: 'lotusweft-list', enforce: 'post',
+  closeBundle() {
+    const names = ['', 'board.svg', 'engine.wasm.gz', 'cards.bin', 'cards.index', 'pictures.bin', 'pictures.index', 'tokens.index', ...readdirSync(path.join(out, 'sounds')).map(f => 'sounds/' + f), ...readdirSync(path.join(out, 'assets')).filter(f => !f.startsWith('draft_wasm_bg')).map(f => 'assets/' + f)]
+    const version = (f: string) => (f.startsWith('cards.') ? '?v=' + cards : /\.(gz|bin|index)$/.test(f) ? '?v=' + stamp : '')
+    writeFileSync(path.join(out, 'files.json'), JSON.stringify(names.map(f => [f + version(f), statSync(path.join(out, f || 'index.html')).size])))
+  },
+}
+const shim = path.resolve(import.meta.dirname, 'shim.ts')
+const first: Plugin = {
+  name: 'lotusweft-shim', enforce: 'pre',
+  transform: (code, id) => (/adapter\/engine-worker\.ts/.test(id) ? { code: `import ${JSON.stringify(shim)};\n${code}`, map: null } : undefined),
+}
+export default async (env: { mode: string; command: 'build' | 'serve' }) => {
+  const c: any = await (theirs as any)(env)
+  const drop = /pwa|workbox|compress|offline-shell|build-manifest/i
+  return {
+    ...c, base: './', root: import.meta.dirname, publicDir: false,
+    plugins: [first, styles, quiet, words, reports, ...c.plugins.flat(9).filter((p: any) => p && !drop.test(p.name ?? '')), paint, list],
+    define: { ...c.define, __BUILT__: JSON.stringify(stamp), __CARDS__: JSON.stringify(cards) },
+    worker: { format: 'es', plugins: () => [first, ...c.worker.plugins()] },
+    build: { target: 'esnext', outDir: path.join(out), emptyOutDir: false, chunkSizeWarningLimit: 9000 },
+  }
+}

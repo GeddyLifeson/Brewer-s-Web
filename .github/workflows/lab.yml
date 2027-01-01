@@ -1,5 +1,5 @@
 # Rebuilds the lab by hand, after moving to a newer phase. Put the result in lab/built.
-# The card file (lab-cards.*) comes from phase's own card export; see lab/pack_cards.py.
+# The cards it reads are the table's (table/built/cards.bin); see table/pack.py.
 name: Lab
 on: workflow_dispatch
 permissions: { contents: read }

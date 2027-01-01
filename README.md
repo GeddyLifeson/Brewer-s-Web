@@ -20,7 +20,8 @@ On an iPhone: open the link in Safari, tap Share, then Add to Home Screen.
 |---|---|
 | `app/` | The screens (React, TypeScript) |
 | `core/` | Our small engine, always on: search, links, odds, ideas (Rust, 1 MB) |
-| `lab/` | A thin layer over [phase](https://github.com/phase-rs/phase), loaded only when you open the lab |
+| `lab/` | A thin layer over [phase](https://github.com/phase-rs/phase), loaded only when you open the lab or let the bots play. `lab/build.sh` rebuilds it |
+| `table/` | The game table: phase's own game screen with our entry page, cards, sounds and colours. None of phase's files are changed. `table/build.sh` rebuilds it, and [its licences](table/built/THIRD-PARTY.txt) are beside it |
 | `data-job/` | Turns public card data into the files the app reads, once a day |
 
 Run it:
@@ -30,13 +31,13 @@ python3 data-job/build.py                                       # card data, a f
 cd app && npm ci && npm run dev
 ```
 
-`./build-core.sh` rebuilds the small engine. The Lab workflow rebuilds `lab/built`.
+`./build-core.sh` rebuilds the small engine. `lab/build.sh` rebuilds `lab/built`.
 
 Tests: `python3 -m unittest` in `data-job/`, `cargo test --release` in `core/`.
 
 ## Thanks
 
-Card data, pictures and tags: [Scryfall](https://scryfall.com). Combos: [Commander Spellbook](https://commanderspellbook.com). Precon lists: [MTGJSON](https://mtgjson.com). Rules engine: [phase](https://github.com/phase-rs/phase). Land and colour numbers: Frank Karsten's published work. None of them endorse this project. Licences are in [THIRD-PARTY.txt](THIRD-PARTY.txt).
+Card data, pictures and tags: [Scryfall](https://scryfall.com). Combos: [Commander Spellbook](https://commanderspellbook.com). Precon lists: [MTGJSON](https://mtgjson.com). Rules engine, game table and computer players: [phase](https://github.com/phase-rs/phase). Land and colour numbers: Frank Karsten's published work. None of them endorse this project. Licences are in [THIRD-PARTY.txt](THIRD-PARTY.txt).
 
 Our own code is [MIT](LICENSE).
 

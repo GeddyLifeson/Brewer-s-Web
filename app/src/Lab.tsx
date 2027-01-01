@@ -103,7 +103,6 @@ export function Lab({ deck, a, first, open }: { deck: Deck; a: Analysis; first: 
           <p>Removal: each card on the table can be destroyed in response. Every combo that has to cast a spell can be met with a counterspell.</p>
         </section>
       )}
-      <Games deck={deck} run={run} busy={state.busy} />
     </div>
   )
 }
@@ -139,35 +138,4 @@ function One({ r, breakIt, busy }: { r: Result; breakIt: () => void; busy: boole
   )
 }
 
-type Report = { done: boolean; end: string; turn: number; cast: Record<string, number>; damage: Record<string, number>; stuck_in_hand: string[]; their_life: number; my_life: number; lands: number; missing: string[] }
-const ENDS: Record<string, string> = { won: 'won', lost: 'lost', draw: 'drew', turn_limit: 'ran out of turns', stalled: 'stopped early: the computer player got stuck', action_limit: 'stopped early: too many moves' }
-
-function Games({ deck, run, busy }: { deck: Deck; run: (m: object, each: (m: any) => void, done: () => void) => void; busy: boolean }) {
-  const [list, setList] = useState<Report[]>([])
-  const [now, setNow] = useState<Report | null>(null)
-  const play = async () => {
-    setList([])
-    await need([...deck.commanders, ...deck.cards.map(c => c[0])])
-    const main = deck.cards.flatMap(([c, n]) => Array<string>(n).fill(face(c)))
-    run({ game: { commander: deck.commanders.map(face), main, other: [], other_commander: [], max_turns: 24 }, games: 5, seed: Math.floor(Math.random() * 1e6) }, m => (m.out ? (setNow(null), setList(l => [...l, m.out])) : setNow(m.now)), () => setNow(null))
-  }
-  const sum = (k: 'cast' | 'damage') => Object.entries(list.reduce<Record<string, number>>((t, r) => (Object.entries(r[k]).forEach(([n, v]) => (t[n] = (t[n] ?? 0) + v)), t), {})).sort((x, y) => y[1] - x[1])
-  const stuck = Object.entries(list.flatMap(r => r.stuck_in_hand).reduce<Record<string, number>>((t, n) => ((t[n] = (t[n] ?? 0) + 1), t), {})).sort((x, y) => y[1] - x[1])
-  return (
-    <section>
-      <h2>Real solo games</h2>
-      <p>A basic computer player plays your deck with the full rules against a table that does nothing. It plays badly, so read this as “what can go wrong”, not “how good is it”.</p>
-      <button disabled={busy || deck.cards.length < 40} onClick={play}>Play five games</button>
-      {now && <p>Game {list.length + 1}, turn {now.turn}. Opponent at {now.their_life}.</p>}
-      {list.length > 0 && (
-        <>
-          <ol>{list.map((r, k) => <li key={k}>{ENDS[r.end] ?? r.end} on turn {r.turn}, with {r.lands} lands</li>)}</ol>
-          {sum('damage').length > 0 && <p>Most damage: {sum('damage').slice(0, 5).map(([n, v]) => `${n} (${v})`).join(', ')}</p>}
-          {stuck.length > 0 && <p>Still in hand at the end: {stuck.slice(0, 5).map(([n, v]) => `${n} (${v})`).join(', ')}</p>}
-          {list[0].missing.length > 0 && <p>Left out because the engine does not know them: {list[0].missing.join(', ')}</p>}
-        </>
-      )}
-    </section>
-  )
-}
 export { Name }

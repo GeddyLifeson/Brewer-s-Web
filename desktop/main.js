@@ -114,6 +114,13 @@ function open() {
     fs.writeFileSync(path.join(app.getPath('userData'), 'window.json'), JSON.stringify({ ...window.getNormalBounds(), big: window.isMaximized() }))
   })
   window.on('closed', () => ((window = null), (ready = false)))
+  // A game fills the screen; leaving the table brings the window back as it was.
+  let was = null
+  window.webContents.on('did-navigate', (_, url) => {
+    const table = url.startsWith(HOME + 'play/')
+    if (table && was === null) { was = window.isFullScreen(); window.setFullScreen(true) }
+    if (!table && was !== null) { window.setFullScreen(was); was = null }
+  })
   window.webContents.setWindowOpenHandler(({ url }) => (outside(url), { action: 'deny' }))
   window.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(HOME)) { e.preventDefault(); outside(url) } })
   window.webContents.session.setPermissionRequestHandler((_, what, yes) => yes(['clipboard-sanitized-write', 'persistent-storage', 'fullscreen'].includes(what)))

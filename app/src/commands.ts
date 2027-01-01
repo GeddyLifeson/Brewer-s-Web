@@ -63,7 +63,7 @@ export const MENUS: [string, (Command | null)[]][] = [
     tab('search', 'Search every card', '/'),
   ]],
   ['View', [
-    tab('web', 'Web', 'Ctrl+1'), tab('combos', 'Combos', 'Ctrl+2'), tab('numbers', 'Numbers', 'Ctrl+3'), tab('hands', 'Hands', 'Ctrl+4'), tab('lab', 'Lab', 'Ctrl+5'),
+    tab('web', 'Web', 'Ctrl+1'), tab('combos', 'Combos', 'Ctrl+2'), tab('numbers', 'Numbers', 'Ctrl+3'), tab('hands', 'Hands', 'Ctrl+4'), tab('play', 'Play', 'Ctrl+5'), tab('lab', 'Lab', 'Ctrl+6'),
     null,
     tab('ideas', 'Ideas'), tab('cuts', 'Cuts'),
     null,

@@ -12,6 +12,7 @@ import { Lab } from './Lab'
 import { Menu } from './menu'
 import { Numbers } from './Numbers'
 import { Palette } from './Palette'
+import { Play } from './Play'
 import { Name, Sheet, toast } from './pieces'
 import { Search } from './Search'
 import { Share } from './Share'
@@ -22,12 +23,12 @@ import { Hint, Tour } from './Tour'
 import type { Analysis, Combo, Deck } from './types'
 import { Web } from './Web'
 
-export type Tab = 'web' | 'cards' | 'ideas' | 'search' | 'cuts' | 'combos' | 'numbers' | 'hands' | 'lab' | 'share'
-const NAMES: Record<Tab, string> = { web: 'Web', cards: 'Cards', ideas: 'Ideas', search: 'Search', cuts: 'Cuts', combos: 'Combos', numbers: 'Numbers', hands: 'Hands', lab: 'Lab', share: 'Share' }
+export type Tab = 'web' | 'cards' | 'ideas' | 'search' | 'cuts' | 'combos' | 'numbers' | 'hands' | 'play' | 'lab' | 'share'
+const NAMES: Record<Tab, string> = { web: 'Web', cards: 'Cards', ideas: 'Ideas', search: 'Search', cuts: 'Cuts', combos: 'Combos', numbers: 'Numbers', hands: 'Hands', play: 'Play', lab: 'Lab', share: 'Share' }
 const SIDE: Tab[] = ['ideas', 'search', 'cuts']
-const MAIN: Tab[] = ['web', 'combos', 'numbers', 'hands', 'lab', 'share']
+const MAIN: Tab[] = ['web', 'combos', 'numbers', 'hands', 'play', 'lab', 'share']
 const BAR: Tab[] = ['web', 'cards', 'ideas', 'search', 'numbers']
-const MORE: [Tab, string][] = [['combos', 'Known combos and their steps'], ['cuts', 'What could go'], ['hands', 'Practise opening hands'], ['lab', 'Test and hunt combos'], ['share', 'Links, lists and versions']]
+const MORE: [Tab, string][] = [['combos', 'Known combos and their steps'], ['cuts', 'What could go'], ['hands', 'Practise opening hands'], ['play', 'Play against the computer'], ['lab', 'Test and hunt combos'], ['share', 'Links, lists and versions']]
 const typing = (e: KeyboardEvent) => /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName)
 
 function useWide() {
@@ -158,11 +159,12 @@ export function DeckView({ deck }: { deck: Deck }) {
       case 'combos': return <Combos deck={deck} a={a} open={open} lab={toLab} away={away} setAway={setAway} />
       case 'numbers': return <Numbers deck={deck} a={a} open={open} />
       case 'hands': return <Hands deck={deck} a={a} open={open} />
+      case 'play': return <Play deck={deck} a={a} />
       case 'lab': return <Lab deck={deck} a={a} first={lab} open={open} />
       case 'share': return <Share deck={deck} />
     }
   }
-  const mainTabs = guest ? MAIN.filter(t => t !== 'lab') : MAIN
+  const mainTabs = guest ? MAIN.filter(t => t !== 'lab' && t !== 'play') : MAIN
   const now = wide && !mainTabs.includes(main) ? 'web' : main
   const bare = full && now === 'web'
   const tags: [string, string][] = [...deck.tags.map(t => ['tag:' + t.id, t.name] as [string, string]), ...(a?.roles ?? []).filter(r => r.id !== 'land').map(r => ['role:' + r.id, r.name] as [string, string])]

@@ -1,0 +1,131 @@
+import { HERE } from './shim'
+import '../src/polyfills/cryptoRandomUUID'
+import '@fontsource-variable/newsreader'
+import '@fontsource-variable/jetbrains-mono'
+import 'mana-font/css/mana.css'
+import '../src/index.css'
+import '../src/i18n'
+import './commissioner.css'
+import './table.css'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { HashRouter, Route, Routes, useLocation, useNavigate } from 'react-router'
+import { installHiddenDocumentMotion } from '../src/animation/hiddenDocumentMotion'
+import { CardFoilClockProvider } from '../src/components/animation/cardVfx/CardFoilOverlay'
+import { AppToast } from '../src/components/chrome/AppToast'
+import { ErrorBoundary } from '../src/components/ErrorBoundary'
+import { EngineLostModal } from '../src/components/modal/EngineLostModal'
+import { NonFatalPanicToast } from '../src/components/modal/NonFatalPanicToast'
+import { StuckDecisionToast } from '../src/components/modal/StuckDecisionToast'
+import { ACTIVE_DECK_KEY, STORAGE_KEY_PREFIX } from '../src/constants/storage'
+import { launchAiGame } from '../src/services/aiGameLaunch'
+import { ensurePreload } from '../src/startup/preloadAssets'
+import { initializeConnectivity } from '../src/stores/connectivityStore'
+import { useGameStore } from '../src/stores/gameStore'
+import { FORMAT_DEFAULTS } from '../src/stores/multiplayerStore'
+import { usePreferencesStore } from '../src/stores/preferencesStore'
+import { prepare } from './cards'
+
+const GamePage = lazy(() => import('../src/pages/GamePage').then(m => ({ default: m.GamePage })))
+
+/** What the deck builder leaves behind before it opens this page. The first seat is the person. */
+export type Seat = { name: string; commander: string[]; main: [string, number][]; level?: string }
+type Order = { id: string; seats: Seat[]; begun?: boolean }
+const read = (): Order | null => {
+  try { return JSON.parse(localStorage.getItem('table') ?? 'null') } catch { return null }
+}
+const leave = () => location.replace('../')
+
+function Wait({ say }: { say: string }) {
+  return (
+    <div className="lw-wait" role="status">
+      <svg viewBox="-60 -44 120 88" aria-hidden="true"><g className="lw-petals"><path d="M0 26C-16 8-14-14 0-34 14-14 16 8 0 26Z" fill="#ff7a38" /><path d="M-4 26C-24 18-32 0-30-20-12-12-2 6-4 26Z" fill="#ffc23d" /><path d="M4 26C24 18 32 0 30-20 12-12 2 6 4 26Z" fill="#ffc23d" /><path d="M-6 27C-28 28-44 18-52 2-32-2-14 8-6 27Z" fill="#3cc0b2" /><path d="M6 27C28 28 44 18 52 2 32-2 14 8 6 27Z" fill="#3cc0b2" /></g><ellipse className="lw-orbit" rx="56" ry="15" cy="12" fill="none" stroke="#fff3d9" strokeWidth="2.5" pathLength="100" /></svg>
+      <p>{say}</p>
+    </div>
+  )
+}
+
+function Start() {
+  const go = useNavigate()
+  const [wrong, setWrong] = useState('')
+  const once = useRef(false)
+  useEffect(() => {
+    if (once.current) return
+    once.current = true
+    const order = read()
+    // Arriving here a second time means the game was left.
+    if (!order || order.begun) return leave()
+    void (async () => {
+      const ready = await prepare(order.seats)
+      for (const k of Object.keys(localStorage)) if (k.startsWith(STORAGE_KEY_PREFIX)) localStorage.removeItem(k)
+      const names = order.seats.map((s, k) => (order.seats.findIndex(x => x.name === s.name) === k ? s.name : `${s.name} ${k + 1}`))
+      order.seats.forEach((_, k) => localStorage.setItem(STORAGE_KEY_PREFIX + names[k], JSON.stringify({
+        format: 'Commander', sideboard: [], ...ready[k],
+      })))
+      localStorage.setItem(ACTIVE_DECK_KEY, names[0])
+      localStorage.setItem('table', JSON.stringify({ ...order, begun: true }))
+      const ai = order.seats.slice(1).map((s, k) => ({ difficulty: s.level ?? 'Medium', deckId: `saved:${names[k + 1]}` }))
+      const players = order.seats.length
+      const formatConfig = { ...FORMAT_DEFAULTS.Commander }
+      launchAiGame(((to: string, options: object) => void go(to, { ...options, replace: true })) as typeof go, {
+        formatConfig, resume: { difficulty: ai[0].difficulty, aiSeats: ai }, query: `difficulty=${ai[0].difficulty}&format=Commander&players=${players}&match=bo1`,
+      })
+    })().catch(e => setWrong(String((e as Error)?.message ?? e)))
+  }, [go])
+  if (wrong) return <div className="lw-wait"><p>The table could not be set: {wrong}</p><button onClick={leave}>Back to the deck</button></div>
+  return <Wait say="Shuffling up" />
+}
+/** Once, in the first game: how a card gets played. */
+function Tip() {
+  const [on, setOn] = useState(() => localStorage.getItem('table-tip') !== 'seen')
+  const mine = useGameStore(s => s.gameState?.waiting_for?.type === 'Priority')
+  if (!on || !mine) return null
+  const touch = matchMedia('(pointer: coarse)').matches
+  return (
+    <div className="lw-tip" role="status">
+      <p>{touch ? 'To play a card, tap your hand, then tap the card.' : 'To play a card, drag it up onto the table, or double-click it.'} Cards you can play have a bright edge.</p>
+      <button onClick={() => (localStorage.setItem('table-tip', 'seen'), setOn(false))}>Got it</button>
+    </div>
+  )
+}
+function Leave() {
+  const { state } = useLocation()
+  useEffect(() => {
+    // The deck builder says why a game could not start.
+    if (state?.setupError) localStorage.setItem('table-said', String(state.setupError))
+    leave()
+  }, [state])
+  return <Wait say="Back to your deck" />
+}
+
+async function begin() {
+  installHiddenDocumentMotion()
+  await initializeConnectivity()
+  // First visit: our own manners. Anything changed in the table's settings afterwards is kept.
+  const prefs = usePreferencesStore
+  if (localStorage.getItem('table-set') !== '1') {
+    prefs.setState({ boardBackground: 'custom', customBackgroundUrl: new URL('board.svg', HERE).href, logPanelLastChoice: 'closed', battlefieldCardDisplay: 'full_card', musicMuted: true, musicVolume: 0, sfxVolume: 55, nativeEngineEnabled: false, telemetryEnabled: false, showFoilEffects: false, showCardPreviewFooter: false } as never)
+    localStorage.setItem('table-set', '1')
+  }
+  prefs.setState({ sfxMuted: localStorage.getItem('sound') === 'off', telemetryEnabled: false, nativeEngineEnabled: false } as never)
+  void ensurePreload()
+  createRoot(document.getElementById('root')!).render(
+    <HashRouter>
+      <div className="min-h-screen text-white">
+        <ErrorBoundary>
+          <Suspense fallback={<Wait say="Setting the table" />}>
+            <CardFoilClockProvider>
+              <Routes>
+                <Route path="/" element={<Start />} />
+                <Route path="/game/:id" element={<><GamePage /><Tip /></>} />
+                <Route path="*" element={<Leave />} />
+              </Routes>
+            </CardFoilClockProvider>
+          </Suspense>
+          <AppToast /><EngineLostModal /><NonFatalPanicToast /><StuckDecisionToast />
+        </ErrorBoundary>
+      </div>
+    </HashRouter>,
+  )
+}
+void begin()

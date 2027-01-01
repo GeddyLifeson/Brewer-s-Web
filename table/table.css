@@ -1,0 +1,196 @@
+/* Lotusweft's colours over phase's table. */
+@font-face { font-family: 'Righteous'; src: url('./righteous.woff2') format('woff2'); font-display: swap; }
+html, body { margin: 0; background: #0a2f3c; }
+body { background: radial-gradient(120% 90% at 50% 45%, #14707a 0%, #0e5a62 45%, #0a2f3c 100%) fixed; }
+.lw-wait { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; color: #fff3d9; font: 400 1.5rem/1.3 'Righteous', sans-serif; text-align: center; padding: 24px; }
+.lw-wait svg { width: 170px; overflow: visible; } .lw-wait p { margin: 0; } .lw-wait button { font: 600 1rem/1 system-ui, sans-serif; color: #12303a; background: #ffc23d; border: 0; border-radius: 99px; padding: 15px 24px; cursor: pointer; }
+.lw-petals { animation: lw-breathe 1.8s ease-in-out infinite; transform-origin: 0 26px; } .lw-orbit { stroke-dasharray: 22 78; animation: lw-orbit 1.3s linear infinite; }
+@keyframes lw-breathe { 50% { scale: 1.07 0.96; } } @keyframes lw-orbit { to { stroke-dashoffset: -100; } }
+@media (prefers-reduced-motion: reduce) { .lw-petals, .lw-orbit { animation: none; } }
+
+/* phase draws with named colour ramps, so the whole table changes with them. */
+:root {
+  --color-slate-50: #fff9ea;
+  --color-slate-100: #fff3d9;
+  --color-slate-200: #f3e7cb;
+  --color-slate-300: #d3dccb;
+  --color-slate-400: #a3c0b9;
+  --color-slate-500: #78a09c;
+  --color-slate-600: #3f7479;
+  --color-slate-700: #1f5f67;
+  --color-slate-800: #154b55;
+  --color-slate-900: #0f3a46;
+  --color-slate-950: #0a2a36;
+  --color-gray-50: #fff9ea;
+  --color-gray-100: #fff3d9;
+  --color-gray-200: #f3e7cb;
+  --color-gray-300: #d3dccb;
+  --color-gray-400: #a3c0b9;
+  --color-gray-500: #78a09c;
+  --color-gray-600: #3f7479;
+  --color-gray-700: #1f5f67;
+  --color-gray-800: #154b55;
+  --color-gray-900: #0f3a46;
+  --color-gray-950: #0a2a36;
+  --color-zinc-50: #fff9ea;
+  --color-zinc-100: #fff3d9;
+  --color-zinc-200: #f3e7cb;
+  --color-zinc-300: #d3dccb;
+  --color-zinc-400: #a3c0b9;
+  --color-zinc-500: #78a09c;
+  --color-zinc-600: #3f7479;
+  --color-zinc-700: #1f5f67;
+  --color-zinc-800: #154b55;
+  --color-zinc-900: #0f3a46;
+  --color-zinc-950: #0a2a36;
+  --color-neutral-50: #fff9ea;
+  --color-neutral-100: #fff3d9;
+  --color-neutral-200: #f3e7cb;
+  --color-neutral-300: #d3dccb;
+  --color-neutral-400: #a3c0b9;
+  --color-neutral-500: #78a09c;
+  --color-neutral-600: #3f7479;
+  --color-neutral-700: #1f5f67;
+  --color-neutral-800: #154b55;
+  --color-neutral-900: #0f3a46;
+  --color-neutral-950: #0a2a36;
+  --color-stone-50: #fff9ea;
+  --color-stone-100: #fff3d9;
+  --color-stone-200: #f3e7cb;
+  --color-stone-300: #d3dccb;
+  --color-stone-400: #a3c0b9;
+  --color-stone-500: #78a09c;
+  --color-stone-600: #3f7479;
+  --color-stone-700: #1f5f67;
+  --color-stone-800: #154b55;
+  --color-stone-900: #0f3a46;
+  --color-stone-950: #0a2a36;
+  --color-sky-50: #eafaf6;
+  --color-sky-100: #cdf3ea;
+  --color-sky-200: #a5e6d9;
+  --color-sky-300: #7ad7c8;
+  --color-sky-400: #56c9ba;
+  --color-sky-500: #3cc0b2;
+  --color-sky-600: #259a8f;
+  --color-sky-700: #1c7a73;
+  --color-sky-800: #165e5b;
+  --color-sky-900: #114849;
+  --color-sky-950: #0a3034;
+  --color-cyan-50: #eafaf6;
+  --color-cyan-100: #cdf3ea;
+  --color-cyan-200: #a5e6d9;
+  --color-cyan-300: #7ad7c8;
+  --color-cyan-400: #56c9ba;
+  --color-cyan-500: #3cc0b2;
+  --color-cyan-600: #259a8f;
+  --color-cyan-700: #1c7a73;
+  --color-cyan-800: #165e5b;
+  --color-cyan-900: #114849;
+  --color-cyan-950: #0a3034;
+  --color-blue-50: #eafaf6;
+  --color-blue-100: #cdf3ea;
+  --color-blue-200: #a5e6d9;
+  --color-blue-300: #7ad7c8;
+  --color-blue-400: #56c9ba;
+  --color-blue-500: #3cc0b2;
+  --color-blue-600: #259a8f;
+  --color-blue-700: #1c7a73;
+  --color-blue-800: #165e5b;
+  --color-blue-900: #114849;
+  --color-blue-950: #0a3034;
+  --color-indigo-50: #eafaf6;
+  --color-indigo-100: #cdf3ea;
+  --color-indigo-200: #a5e6d9;
+  --color-indigo-300: #7ad7c8;
+  --color-indigo-400: #56c9ba;
+  --color-indigo-500: #3cc0b2;
+  --color-indigo-600: #259a8f;
+  --color-indigo-700: #1c7a73;
+  --color-indigo-800: #165e5b;
+  --color-indigo-900: #114849;
+  --color-indigo-950: #0a3034;
+  --color-teal-50: #eafaf6;
+  --color-teal-100: #cdf3ea;
+  --color-teal-200: #a5e6d9;
+  --color-teal-300: #7ad7c8;
+  --color-teal-400: #56c9ba;
+  --color-teal-500: #3cc0b2;
+  --color-teal-600: #259a8f;
+  --color-teal-700: #1c7a73;
+  --color-teal-800: #165e5b;
+  --color-teal-900: #114849;
+  --color-teal-950: #0a3034;
+  --color-amber-50: #fffaea;
+  --color-amber-100: #fff0c4;
+  --color-amber-200: #ffe394;
+  --color-amber-300: #ffd566;
+  --color-amber-400: #ffc94c;
+  --color-amber-500: #ffc23d;
+  --color-amber-600: #e69a1f;
+  --color-amber-700: #b87214;
+  --color-amber-800: #8a5412;
+  --color-amber-900: #643d12;
+  --color-amber-950: #3b240c;
+  --color-yellow-50: #fffaea;
+  --color-yellow-100: #fff0c4;
+  --color-yellow-200: #ffe394;
+  --color-yellow-300: #ffd566;
+  --color-yellow-400: #ffc94c;
+  --color-yellow-500: #ffc23d;
+  --color-yellow-600: #e69a1f;
+  --color-yellow-700: #b87214;
+  --color-yellow-800: #8a5412;
+  --color-yellow-900: #643d12;
+  --color-yellow-950: #3b240c;
+  --color-orange-50: #fff2ea;
+  --color-orange-100: #ffdfcd;
+  --color-orange-200: #ffc3a3;
+  --color-orange-300: #ffa378;
+  --color-orange-400: #ff8c55;
+  --color-orange-500: #ff7a38;
+  --color-orange-600: #e35f1f;
+  --color-orange-700: #b64716;
+  --color-orange-800: #873615;
+  --color-orange-900: #632913;
+  --color-orange-950: #3a180b;
+  --color-emerald-50: #f7fae6;
+  --color-emerald-100: #ebf3c4;
+  --color-emerald-200: #dae79b;
+  --color-emerald-300: #c7da74;
+  --color-emerald-400: #b6cb5d;
+  --color-emerald-500: #a9bf4f;
+  --color-emerald-600: #86993a;
+  --color-emerald-700: #66752d;
+  --color-emerald-800: #4d5925;
+  --color-emerald-900: #3a431f;
+  --color-emerald-950: #222811;
+  --color-green-50: #f7fae6;
+  --color-green-100: #ebf3c4;
+  --color-green-200: #dae79b;
+  --color-green-300: #c7da74;
+  --color-green-400: #b6cb5d;
+  --color-green-500: #a9bf4f;
+  --color-green-600: #86993a;
+  --color-green-700: #66752d;
+  --color-green-800: #4d5925;
+  --color-green-900: #3a431f;
+  --color-green-950: #222811;
+  --color-lime-50: #f7fae6;
+  --color-lime-100: #ebf3c4;
+  --color-lime-200: #dae79b;
+  --color-lime-300: #c7da74;
+  --color-lime-400: #b6cb5d;
+  --color-lime-500: #a9bf4f;
+  --color-lime-600: #86993a;
+  --color-lime-700: #66752d;
+  --color-lime-800: #4d5925;
+  --color-lime-900: #3a431f;
+  --color-lime-950: #222811;
+  --font-sans: 'Commissioner Variable', system-ui, sans-serif;
+}
+body { font-family: 'Commissioner Variable', system-ui, sans-serif; }
+h1, h2, h3 { font-family: 'Righteous', 'Commissioner Variable', sans-serif; font-weight: 400; }
+/* The one button that moves the game on is the brightest thing on the table. */
+button[data-corner-pass-button]:not(:disabled) { background: #ff7a38; border-color: #ffc3a3; color: #12303a; box-shadow: 0 3px 0 #b64716; } button[data-corner-pass-button]:not(:disabled):hover { background: #ff8c55; } button[data-corner-pass-button] * { color: inherit; }
+.lw-tip { position: fixed; z-index: 60; left: 50%; top: 24%; translate: -50% 0; width: min(430px, calc(100vw - 32px)); box-sizing: border-box; background: #fff3d9; color: #12303a; border-radius: 22px; padding: 18px 20px; display: grid; gap: 12px; justify-items: start; font: 500 1rem/1.45 'Commissioner Variable', system-ui, sans-serif; box-shadow: 0 6px 0 #ff7a38, 0 14px 30px #0006; }
+.lw-tip p { margin: 0; } .lw-tip button { font: inherit; font-weight: 650; background: #12303a; color: #fff3d9; border: 0; border-radius: 99px; padding: 11px 20px; min-height: 44px; cursor: pointer; }

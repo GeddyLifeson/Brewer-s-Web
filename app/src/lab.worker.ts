@@ -3,7 +3,9 @@ const say = (m: unknown) => postMessage(m)
 let base = ''
 // A new build of the lab gets a new address, so the kept copy is used until then.
 const at = (f: string) => `${base}lab/${f}?v=${__LAB__}`
-declare const __LAB__: string
+// The cards are shared with the game table.
+const cards = (f: string) => `${base}play/${f}?v=${__CARDS__}`
+declare const __LAB__: string, __CARDS__: string
 let Lab: any
 let index: { first: string[]; at: number[] }
 let blob: Blob
@@ -16,7 +18,7 @@ async function start() {
   if (Lab) return
   say({ loading: 'Fetching the rules engine' })
   const js = at('brewers_lab.js')
-  const [m, i, b] = await Promise.all([import(/* @vite-ignore */ js), fetch(at('lab-cards.json')).then(r => r.json()), fetch(at('lab-cards.bin')).then(r => r.blob())])
+  const [m, i, b] = await Promise.all([import(/* @vite-ignore */ js), fetch(cards('cards.index')).then(r => r.json()), fetch(cards('cards.bin')).then(r => r.blob())])
   // Shipped packed, so it is a 20 MB download wherever the site is hosted.
   const packed = await fetch(at('brewers_lab.wasm.gz'))
   if (!packed.ok) throw new Error('the rules engine could not be fetched')
@@ -56,12 +58,12 @@ onmessage = async ({ data }) => {
       }
     } else if (data.game) {
       const g = data.game
-      await open([...g.commander, ...g.main, ...g.other, ...g.other_commander])
-      for (let n = 0; n < data.games; n++) {
-        const begun = JSON.parse(lab.start_game(JSON.stringify({ ...g, seed: data.seed + n })))
+      await open(g.seats.flatMap((s: { commander: string[]; main: string[] }) => [...s.commander, ...s.main]))
+      for (let n = data.from; n < data.games; n += data.every) {
+        const begun = JSON.parse(lab.start_game(JSON.stringify({ ...g, seed: data.seed + n, first: n % g.seats.length })))
         if (begun.error) throw new Error(begun.error)
         for (;;) {
-          const r = JSON.parse(lab.step_game(40))
+          const r = JSON.parse(lab.step_game(25))
           if (r.error) throw new Error(r.error)
           say({ k: n, [r.done ? 'out' : 'now']: r })
           if (r.done) break

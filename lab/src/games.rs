@@ -15,21 +15,33 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
-#[derive(Deserialize)]
-pub struct Request {
+/// One deck at the table and how well its computer player plays.
+#[derive(Deserialize, Clone)]
+pub struct Seat {
+    #[serde(default)]
     pub commander: Vec<String>,
     pub main: Vec<String>,
-    /// Empty: the other seat holds only basic lands and never acts.
-    #[serde(default)]
-    pub other: Vec<String>,
-    #[serde(default)]
-    pub other_commander: Vec<String>,
+    /// phase's names: VeryEasy, Easy, Medium, Hard, VeryHard.
+    #[serde(default = "level")]
+    pub level: String,
+}
+fn level() -> String {
+    "Easy".into()
+}
+
+#[derive(Deserialize)]
+pub struct Request {
+    /// Two to four seats. The first is the deck being tested.
+    pub seats: Vec<Seat>,
     pub seed: u64,
     #[serde(default = "turns")]
     pub max_turns: u32,
+    /// Who goes first: a seat number, or nobody in particular.
+    #[serde(default)]
+    pub first: Option<u8>,
 }
 fn turns() -> u32 {
-    24
+    60
 }
 
 #[derive(Serialize, Default, Clone)]
@@ -47,7 +59,45 @@ pub struct Report {
     pub lands: usize,
     pub their_life: i32,
     pub my_life: i32,
+    /// Everybody's life, in seat order, and who won.
+    pub lives: Vec<i32>,
+    pub winner: Option<u8>,
+    /// Commander casts by the tested deck.
+    pub commander_casts: u32,
     pub missing: Vec<String>,
+}
+
+/// A level by name, with changes after it for trying things out: "Medium heat=0.2 nodes=60".
+/// `worlds` makes a bot guess at hidden cards that many times; at 0 it sees them.
+fn config(level: &str, seats: u8) -> AiConfig {
+    let mut parts = level.split_whitespace();
+    let base = match parts.next().unwrap_or("") {
+        "VeryEasy" => AiDifficulty::VeryEasy,
+        "Medium" => AiDifficulty::Medium,
+        "Hard" => AiDifficulty::Hard,
+        "VeryHard" => AiDifficulty::VeryHard,
+        "CEDH" => AiDifficulty::CEDH,
+        _ => AiDifficulty::Easy,
+    };
+    let mut c = create_config_for_players(base, Platform::Wasm, seats);
+    for (key, value) in parts.filter_map(|p| p.split_once('=')) {
+        let Ok(v) = value.parse::<f64>() else { continue };
+        match key {
+            "heat" => c.temperature = v,
+            "nodes" => c.search.max_nodes = v as u32,
+            "depth" => c.search.max_depth = v as u32,
+            "wide" => c.search.max_branching = v as u32,
+            "rollout" => c.search.rollout_depth = v as u32,
+            "samples" => c.search.rollout_samples = v as u32,
+            "worlds" => c.search.determinization_samples = v as u32,
+            "patience" => c.profile.interaction_patience = v,
+            "risk" => c.profile.risk_tolerance = v,
+            "combat" => c.combat_lookahead = v > 0.0,
+            "search" => c.search.enabled = v > 0.0,
+            _ => {}
+        }
+    }
+    c
 }
 
 pub struct Run {
@@ -58,35 +108,35 @@ pub struct Run {
     session: Arc<AiSession>,
     max_turns: u32,
     quiet: u32,
+    commanders: Vec<String>,
     report: Report,
 }
 
 const ME: PlayerId = PlayerId(0);
-const MOST_ACTIONS: usize = 4000;
+const MOST_ACTIONS: usize = 12000;
 
 impl Run {
     pub fn new(db: &Arc<CardDatabase>, r: Request) -> Result<Run, String> {
+        let count = r.seats.len();
+        if !(2..=4).contains(&count) {
+            return Err("a table has two to four seats".into());
+        }
         let known = |n: &String| db.get_face_by_name(n).is_some();
-        let missing: Vec<String> = r.main.iter().chain(&r.commander).filter(|n| !known(n)).cloned().collect();
-        let list = |main: Vec<String>, commander: Vec<String>| -> PlayerDeckList {
-            let value = serde_json::json!({ "main_deck": main, "commander": commander });
+        let mine = &r.seats[0];
+        let missing: Vec<String> = mine.main.iter().chain(&mine.commander).filter(|n| !known(n)).cloned().collect();
+        let commanders = mine.commander.clone();
+        let list = |seat: &Seat| -> PlayerDeckList {
+            let keep = |l: &Vec<String>| l.iter().filter(|n| known(n)).cloned().collect::<Vec<_>>();
+            let value = serde_json::json!({ "main_deck": keep(&seat.main), "commander": keep(&seat.commander) });
             serde_json::from_value(value).unwrap()
         };
-        let mine = list(
-            r.main.iter().filter(|n| known(n)).cloned().collect(),
-            r.commander.iter().filter(|n| known(n)).cloned().collect(),
-        );
-        let theirs = if r.other.is_empty() {
-            list(vec!["Wastes".to_string(); 99], vec![])
-        } else {
-            list(
-                r.other.into_iter().filter(|n| known(n)).collect(),
-                r.other_commander.into_iter().filter(|n| known(n)).collect(),
-            )
-        };
-        let decks: DeckList = serde_json::from_value(serde_json::json!({ "player": mine, "opponent": theirs }))
-            .map_err(|e| e.to_string())?;
-        let mut state = GameState::new(FormatConfig::commander(), 2, r.seed);
+        let decks: DeckList = serde_json::from_value(serde_json::json!({
+            "player": list(mine),
+            "opponent": list(&r.seats[1]),
+            "ai_decks": r.seats[2..].iter().map(list).collect::<Vec<_>>(),
+        }))
+        .map_err(|e| e.to_string())?;
+        let mut state = GameState::new(FormatConfig::commander(), count as u8, r.seed);
         let payload = resolve_deck_list(db, &Default::default(), &decks);
         load_and_hydrate_decks(&mut state, &payload, Some(db));
         state.all_card_names = db.card_names();
@@ -94,11 +144,18 @@ impl Run {
         if !state.seats_with_empty_library().is_empty() {
             return Err("a deck has no cards the engine can play".into());
         }
-        engine::game::engine::start_game(&mut state);
-        let seats: HashSet<PlayerId> = [ME, PlayerId(1)].into();
-        let configs = seats
+        match r.first {
+            Some(p) => engine::game::engine::start_game_with_starting_player(&mut state, PlayerId(p % count as u8)),
+            None => engine::game::engine::start_game(&mut state),
+        };
+        let seats: HashSet<PlayerId> = (0..count as u8).map(PlayerId).collect();
+        let configs = r
+            .seats
             .iter()
-            .map(|p| (*p, create_config_for_players(AiDifficulty::Easy, Platform::Wasm, 2).into_measurement(r.seed)))
+            .enumerate()
+            .map(|(k, seat)| {
+                (PlayerId(k as u8), config(&seat.level, count as u8).into_measurement(r.seed))
+            })
             .collect();
         let session = AiSession::arc_from_game(&state);
         Ok(Run {
@@ -109,6 +166,7 @@ impl Run {
             session,
             max_turns: r.max_turns,
             quiet: 0,
+            commanders,
             report: Report { missing, ..Default::default() },
         })
     }
@@ -136,13 +194,16 @@ impl Run {
         self.report.turn = self.state.turn_number;
         self.quiet = if self.state.turn_number == before { self.quiet + did as u32 } else { 0 };
         let end = match &self.state.waiting_for {
-            WaitingFor::GameOver { winner } => Some(match winner {
-                Some(ME) => "won",
-                Some(_) => "lost",
-                None => "draw",
-            }),
+            WaitingFor::GameOver { winner } => {
+                self.report.winner = winner.map(|p| p.0);
+                Some(match winner {
+                    Some(ME) => "won",
+                    Some(_) => "lost",
+                    None => "draw",
+                })
+            }
             _ if self.state.turn_number > self.max_turns => Some("turn_limit"),
-            _ if did == 0 || self.quiet > 900 => Some("stalled"),
+            _ if did == 0 || self.quiet > 2500 => Some("stalled"),
             _ if self.report.actions >= MOST_ACTIONS => Some("action_limit"),
             _ => None,
         };
@@ -159,7 +220,8 @@ impl Run {
         let s = &self.state;
         r.stuck_in_hand = s.players[0].hand.iter().map(|id| s.objects[id].name.clone()).collect();
         r.my_life = s.players[0].life;
-        r.their_life = s.players[1].life;
+        r.lives = s.players.iter().map(|p| p.life).collect();
+        r.their_life = r.lives[1..].iter().copied().max().unwrap_or(0);
         r.lands = s
             .battlefield
             .iter()
@@ -177,6 +239,9 @@ impl Run {
                 if let Some(n) = name(&self.state, *object_id) {
                     let turn = self.state.turn_number;
                     *self.report.cast.entry(n.clone()).or_insert(0) += 1;
+                    if self.commanders.contains(&n) {
+                        self.report.commander_casts += 1;
+                    }
                     self.report.first_cast.entry(n).or_insert(turn);
                 }
             }

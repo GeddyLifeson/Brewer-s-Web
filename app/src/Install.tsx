@@ -32,13 +32,15 @@ async function download(m: Manifest, quiet = false) {
   if (!quiet) tell()
   try {
     const app: string[] = await fetch('./files.json').then(r => (r.ok ? r.json() : []))
-    const lab = ['brewers_lab.js', 'lab-cards.json', 'lab-cards.bin', 'brewers_lab.wasm.gz'].map(f => `lab/${f}?v=${__LAB__}`)
+    const table: [string, number][] = await fetch('./play/files.json').then(r => (r.ok ? r.json() : []))
+    const lab = ['brewers_lab.js', 'brewers_lab.wasm.gz'].map(f => `lab/${f}?v=${__LAB__}`)
     const list = [
       ...[...app, './', 'app.webmanifest', 'icon-180.png', 'icon.svg'].map(f => ['app', f]),
-      ...[...Object.values(m.files).map(f => 'data/' + f.file), 'data/manifest.json', ...lab].map(f => ['data', f]),
+      ...[...Object.values(m.files).map(f => 'data/' + f.file), 'data/manifest.json', ...lab, ...table.flatMap(([f]) => (f ? 'play/' + f : []))].map(f => ['data', f]),
+      ['app', 'play/'],
     ]
     // What a byte count cannot be read for is small enough not to matter.
-    const total = Object.values(m.files).reduce((n, f) => n + f.bytes, 0) + 36_700_000
+    const total = Object.values(m.files).reduce((n, f) => n + f.bytes, 0) + table.reduce((n, [, size]) => n + size, 20_100_000)
     let got = 0
     for (const [name, f] of list) {
       const url = new URL(f, location.href.split('#')[0]).href
@@ -109,9 +111,9 @@ export function GetApp() {
           {share !== null ? (
             <><progress max={1} value={share} aria-label="Downloading" /><p>Downloading, {Math.round(share * 100)}%. You can keep building.</p></>
           ) : saved() ? (
-            <p>Everything is on this device: the app, every card’s words, every combo and the lab. Pictures are kept once you have seen them.</p>
+            <p>Everything is on this device: the app, every card’s words, every combo, the lab and the game table. Pictures are kept once you have seen them.</p>
           ) : (
-            <><button className={inApp || !ask ? 'main' : ''} disabled={!m} onClick={() => m && void download(m)}>Download for offline use</button><p>About 75 MB. Cards, combos and the lab then work without internet. Card pictures are kept once you have seen them.</p></>
+            <><button className={inApp || !ask ? 'main' : ''} disabled={!m} onClick={() => m && void download(m)}>Download for offline use</button><p>About 130 MB. Cards, combos, the lab and the game table then work without internet. Card pictures are kept once you have seen them.</p></>
           )}
           {!inApp && !ask && !saved() && <p>To get an icon and a window of its own, look for Install in your browser’s menu or address bar.</p>}
         </>
