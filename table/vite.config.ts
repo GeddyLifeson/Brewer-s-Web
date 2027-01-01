@@ -13,12 +13,45 @@ const cards = createHash('sha256').update(readFileSync(path.join(out, 'cards.bin
 // Words that name phase's site or lead to its menus. phase is credited in the menu and in THIRD-PARTY.txt.
 const words: Plugin = {
   name: 'lotusweft-words', enforce: 'pre',
-  transform: (code, id) => (/locales\/en\/\w+\.json/.test(id) ? { code: code.replaceAll('phase.rs hit', 'The table hit').replaceAll('phase.rs lost', 'The table lost').replaceAll('phase.rs has been', 'The table has been').replaceAll('phase.rs is waiting', 'The table is waiting').replaceAll('version of phase.rs', 'version of the table').replaceAll('Phase skips are automatic. Use stops or Full Control when you want paper-style priority windows.', 'Steps where you have nothing to do are skipped for you. To stop at one anyway, pick it in the turn bar.').replaceAll('Learn Flow', 'Show me').replace(/"(mainMenu|returnToMenu|backToMenu)": "[^"]*"/g, '"$1": "Back to the deck"'), map: null } : undefined),
+  transform: (code, id) => (/locales\/en\/\w+\.json/.test(id) ? { code: code.replaceAll('phase.rs hit', 'The table hit').replaceAll('phase.rs lost', 'The table lost').replaceAll('phase.rs has been', 'The table has been').replaceAll('phase.rs is waiting', 'The table is waiting').replaceAll('version of phase.rs', 'version of the table').replaceAll('Phase skips are automatic. Use stops or Full Control when you want paper-style priority windows.', 'Steps where you have nothing to do are skipped for you. To stop at one anyway, pick it in the turn bar.').replaceAll('Learn Flow', 'Show me').replaceAll('(Player — ', '(').replaceAll('"{{name}} is under attack"', '"Under attack: {{name}}"').replace(/"(mainMenu|returnToMenu|backToMenu)": "[^"]*"/g, '"$1": "Back to the deck"'), map: null } : undefined),
 }
 // A problem seen here is ours to look at first, so reports come to us and not to phase.
 const reports: Plugin = {
   name: 'lotusweft-reports', enforce: 'pre',
   transform: (code, id) => (/components\/modal\/\w+\.tsx/.test(id) && code.includes('/issues/new') ? { code: code.replace('${__GIT_REPO_URL__}/issues/new', 'https://github.com/GeddyLifeson/Brewer-s-Web/issues/new'), map: null } : undefined),
+}
+// Against the computer one press on Concede ended the game at once, beside "Back to the deck" in the same menu. Ask first.
+const sure: Plugin = {
+  name: 'lotusweft-sure', enforce: 'pre',
+  transform(code, id) {
+    if (!/components\/chrome\/GameMenu\.tsx/.test(id)) return
+    const asked = code.replace(/setOpen\(false\);\s*handleConcede\(\);/, "setOpen(false); if (window.confirm('Concede this game? You lose it, and it cannot be picked up again.')) handleConcede();")
+    if (asked === code) this.error('Concede is no longer where the table expects it')
+    // Looking at the computer's hand and conjuring cards are phase's own testing tools. Here the game is fair.
+    const fair = asked.replace('{showSandboxTools && onSandboxToolsClick && (', '{false && showSandboxTools && onSandboxToolsClick && (').replace('{isAiMode && (\n            <MenuButton\n              label={showAiHand', '{false && isAiMode && (\n            <MenuButton\n              label={showAiHand').replace('{onToggleDebugInteractionMode && (', '{false && onToggleDebugInteractionMode && (').replace('{onToggleDebugClickModeButtonVisible && (', '{false && onToggleDebugClickModeButtonVisible && (')
+    if (fair.split('{false && ').length !== 5) this.error('The testing tools are no longer where the table expects them')
+    return { code: fair, map: null }
+  },
+}
+// The game log said "Player 1" and "Player 2": use the names the players have on the table.
+const named: Plugin = {
+  name: 'lotusweft-named', enforce: 'pre',
+  transform(code, id) {
+    if (!/components\/log\/LogEntry\.tsx|viewmodel\/logSearch\.ts/.test(id)) return
+    const told = code.replace(/(data-segment="PlayerName"[\s\S]*?)\{segment\.value\.name\}/, '$1{seatName(segment.value.player_id) ?? segment.value.name}').replace(/(case "PlayerName":\s*return) segment\.value\.name/, '$1 seatName(segment.value.player_id) ?? segment.value.name')
+    if (told === code) this.error('Player names are no longer where the log expects them')
+    return { code: `import { seatName } from ${JSON.stringify(path.join(import.meta.dirname, 'names.ts'))}\n${told}`, map: null }
+  },
+}
+// The table has nothing that opens a replay file, so the end of a game does not offer to save one.
+const ends: Plugin = {
+  name: 'lotusweft-ends', enforce: 'pre',
+  transform(code, id) {
+    if (!/pages\/GamePage\.tsx/.test(id)) return
+    const cut = code.replace('{canSaveReplay && (', '{false && canSaveReplay && (')
+    if (cut === code) this.error('Save Replay is no longer where the table expects it')
+    return { code: cut, map: null }
+  },
 }
 // Lotusweft keeps the table for offline use itself, so phase's own service worker stays out.
 const quiet: Plugin = {
@@ -62,7 +95,7 @@ export default async (env: { mode: string; command: 'build' | 'serve' }) => {
   const drop = /pwa|workbox|compress|offline-shell|build-manifest/i
   return {
     ...c, base: './', root: import.meta.dirname, publicDir: false,
-    plugins: [first, styles, quiet, words, reports, ...c.plugins.flat(9).filter((p: any) => p && !drop.test(p.name ?? '')), paint, list],
+    plugins: [first, styles, quiet, words, reports, sure, named, ends, ...c.plugins.flat(9).filter((p: any) => p && !drop.test(p.name ?? '')), paint, list],
     define: { ...c.define, __BUILT__: JSON.stringify(stamp), __CARDS__: JSON.stringify(cards) },
     worker: { format: 'es', plugins: () => [first, ...c.worker.plugins()] },
     build: { target: 'esnext', outDir: path.join(out), emptyOutDir: false, chunkSizeWarningLimit: 9000 },

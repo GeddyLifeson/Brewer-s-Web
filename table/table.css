@@ -194,3 +194,9 @@ h1, h2, h3 { font-family: 'Righteous', 'Commissioner Variable', sans-serif; font
 button[data-corner-pass-button]:not(:disabled) { background: #ff7a38; border-color: #ffc3a3; color: #12303a; box-shadow: 0 3px 0 #b64716; } button[data-corner-pass-button]:not(:disabled):hover { background: #ff8c55; } button[data-corner-pass-button] * { color: inherit; }
 .lw-tip { position: fixed; z-index: 60; left: 50%; top: 24%; translate: -50% 0; width: min(430px, calc(100vw - 32px)); box-sizing: border-box; background: #fff3d9; color: #12303a; border-radius: 22px; padding: 18px 20px; display: grid; gap: 12px; justify-items: start; font: 500 1rem/1.45 'Commissioner Variable', system-ui, sans-serif; box-shadow: 0 6px 0 #ff7a38, 0 14px 30px #0006; }
 .lw-tip p { margin: 0; } .lw-tip button { font: inherit; font-weight: 650; background: #12303a; color: #fff3d9; border: 0; border-radius: 99px; padding: 11px 20px; min-height: 44px; cursor: pointer; }
+/* Whose turn it is must be readable: the turn bar cut it to "Opponen..." while it had room to tighten elsewhere. */
+html:root :is([data-density="1"], [data-density="2"], [data-density="3"]) .two-mains-who { max-width: calc(190px * var(--k)); }
+/* The "Attacking" and "Can't block" marks lay across the words of "Choose Attack Target". They step aside while it is open. */
+body:has([data-game-board-column] [role="dialog"]) [data-arrow-overlay].pointer-events-none.inset-0.z-40 { visibility: hidden; }
+/* After View Board on a phone the result read "VI...": a box centred from the middle of the screen is only given half of it. */
+.game-board-center-x.fixed[aria-label] { width: max-content; }
