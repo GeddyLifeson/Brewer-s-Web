@@ -93,7 +93,7 @@ export function Play({ deck, a }: { deck: Deck; a: Analysis }) {
       {short < 0 && <p className="note">This deck is {-short} over 100. Cut {short === -1 ? 'one' : 'those'} first.</p>}
       <div className="acts"><button className="main" disabled={busy || !deck.commanders.length || a.size < 40 || short < 0} onClick={deal}>{busy ? 'Shuffling' : 'Deal the cards'}</button></div>
       {!deck.commanders.length ? <p>Pick a commander first.</p> : a.size < 40 && <p>Add at least 40 cards first.</p>}
-      <p><small>A steady player thinks ahead and has to guess what you hold. One on one, it wins about two games in three against a relaxed one.</small></p>
+      <p><small>A steady player thinks ahead and has to guess what you hold. One on one, it wins about two games in three against a relaxed one. With four players, the two do about equally well.</small></p>
       {!program && <p><small>The first game fetches about 45 MB, and works best on a computer.</small></p>}
       <Bench seats={table} ready={deck.commanders.length > 0 && a.size >= 40} />
       {picking !== null && <Foes boxes={boxes} mine={ready} close={() => setPicking(null)} pick={f => (set(picking, f), setPicking(null))} />}
