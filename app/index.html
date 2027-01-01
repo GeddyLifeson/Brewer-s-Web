@@ -3,17 +3,84 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Build Commander decks as a web of cards that work together. Free, offline, no accounts." />
-    <meta name="theme-color" content="#1d2530" />
+    <meta name="description" content="Commander (EDH) deck builder for Magic. See your deck as a web of cards that work together, find hidden gems and combos, and check mana and bracket. No account needed." />
+    <meta name="theme-color" content="#0b4a52" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Lotusweft" />
+    <script>
+      // Decided before anything is drawn, so nobody sees a flash of the wrong screen.
+      document.documentElement.dataset.at = window.program ? 'program' : /^#d=/.test(location.hash) || localStorage.getItem('last') ? 'deck' : 'home'
+      if (localStorage.getItem('still')) document.documentElement.dataset.still = ''
+      if (localStorage.getItem('decks')) document.documentElement.dataset.known = ''
+    </script>
     <link rel="manifest" href="./app.webmanifest" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icon-180.png" />
-    <title>Lotusweft</title>
+    <title>Lotusweft: free Commander deck builder for Magic</title>
+    <link rel="canonical" href="https://lotusweft.com/" />
+    <meta property="og:title" content="Lotusweft: Commander deck builder" />
+    <meta property="og:description" content="See your deck as a web of cards that work together. Hidden gems, combos, mana and brackets. Works offline." />
+    <meta property="og:url" content="https://lotusweft.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Lotusweft" />
+    <meta property="og:image" content="https://lotusweft.com/preview.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Lotusweft","url":"https://lotusweft.com/","applicationCategory":"GameApplication","operatingSystem":"Any, Windows","description":"Commander (EDH) deck builder for Magic: The Gathering that shows a deck as a web of cards that work together.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- The website around the builder. It is plain HTML, so it shows at once; the builder hides it
+         while a deck is open, and the Windows program never shows it. -->
+    <header class="site bar-top">
+      <a class="name" href="/"><img src="/mark.svg" alt="" width="44" height="32" />Lotusweft</a>
+      <nav aria-label="Main">
+        <a href="/#start">Deck builder</a><a href="/commanders">Commanders</a><a href="/precons">Precons</a><a href="/themes">Themes</a><a href="/download">Download</a>
+      </nav>
+      <span id="corner"></span>
+    </header>
+    <section class="site hero">
+      <svg class="burst" style="left:46%;top:11%;width:92px;color:var(--must);animation-delay:0.1s" viewBox="-54 -54 108 108" aria-hidden="true"><path d="M0 0L0.0 -48.0M0 0L14.9 -25.8M0 0L41.6 -24.0M0 0L29.8 -0.0M0 0L41.6 24.0M0 0L14.9 25.8M0 0L0.0 48.0M0 0L-14.9 25.8M0 0L-41.6 24.0M0 0L-29.8 0.0M0 0L-41.6 -24.0M0 0L-14.9 -25.8"/><circle cx="0.0" cy="-48.0" r="3.4" stroke="none" fill="currentColor"/><circle cx="14.9" cy="-25.8" r="2.2" stroke="none" fill="currentColor"/><circle cx="41.6" cy="-24.0" r="3.4" stroke="none" fill="currentColor"/><circle cx="29.8" cy="-0.0" r="2.2" stroke="none" fill="currentColor"/><circle cx="41.6" cy="24.0" r="3.4" stroke="none" fill="currentColor"/><circle cx="14.9" cy="25.8" r="2.2" stroke="none" fill="currentColor"/><circle cx="0.0" cy="48.0" r="3.4" stroke="none" fill="currentColor"/><circle cx="-14.9" cy="25.8" r="2.2" stroke="none" fill="currentColor"/><circle cx="-41.6" cy="24.0" r="3.4" stroke="none" fill="currentColor"/><circle cx="-29.8" cy="0.0" r="2.2" stroke="none" fill="currentColor"/><circle cx="-41.6" cy="-24.0" r="3.4" stroke="none" fill="currentColor"/><circle cx="-14.9" cy="-25.8" r="2.2" stroke="none" fill="currentColor"/></svg><svg class="burst" style="left:3.5%;top:70%;width:64px;color:var(--turq);animation-delay:0.35s" viewBox="-54 -54 108 108" aria-hidden="true"><path d="M0 0L0.0 -48.0M0 0L21.0 -21.0M0 0L48.0 -0.0M0 0L21.0 21.0M0 0L0.0 48.0M0 0L-21.0 21.0M0 0L-48.0 0.0M0 0L-21.0 -21.0"/><circle cx="0.0" cy="-48.0" r="3.4" stroke="none" fill="currentColor"/><circle cx="21.0" cy="-21.0" r="2.2" stroke="none" fill="currentColor"/><circle cx="48.0" cy="-0.0" r="3.4" stroke="none" fill="currentColor"/><circle cx="21.0" cy="21.0" r="2.2" stroke="none" fill="currentColor"/><circle cx="0.0" cy="48.0" r="3.4" stroke="none" fill="currentColor"/><circle cx="-21.0" cy="21.0" r="2.2" stroke="none" fill="currentColor"/><circle cx="-48.0" cy="0.0" r="3.4" stroke="none" fill="currentColor"/><circle cx="-21.0" cy="-21.0" r="2.2" stroke="none" fill="currentColor"/></svg><svg class="burst" style="left:96%;top:46%;width:110px;color:var(--rose);animation-delay:0.25s" viewBox="-54 -54 108 108" aria-hidden="true"><path d="M0 0L0.0 -48.0M0 0L11.4 -27.5M0 0L33.9 -33.9M0 0L27.5 -11.4M0 0L48.0 -0.0M0 0L27.5 11.4M0 0L33.9 33.9M0 0L11.4 27.5M0 0L0.0 48.0M0 0L-11.4 27.5M0 0L-33.9 33.9M0 0L-27.5 11.4M0 0L-48.0 0.0M0 0L-27.5 -11.4M0 0L-33.9 -33.9M0 0L-11.4 -27.5"/><circle cx="0.0" cy="-48.0" r="3.4" stroke="none" fill="currentColor"/><circle cx="11.4" cy="-27.5" r="2.2" stroke="none" fill="currentColor"/><circle cx="33.9" cy="-33.9" r="3.4" stroke="none" fill="currentColor"/><circle cx="27.5" cy="-11.4" r="2.2" stroke="none" fill="currentColor"/><circle cx="48.0" cy="-0.0" r="3.4" stroke="none" fill="currentColor"/><circle cx="27.5" cy="11.4" r="2.2" stroke="none" fill="currentColor"/><circle cx="33.9" cy="33.9" r="3.4" stroke="none" fill="currentColor"/><circle cx="11.4" cy="27.5" r="2.2" stroke="none" fill="currentColor"/><circle cx="0.0" cy="48.0" r="3.4" stroke="none" fill="currentColor"/><circle cx="-11.4" cy="27.5" r="2.2" stroke="none" fill="currentColor"/><circle cx="-33.9" cy="33.9" r="3.4" stroke="none" fill="currentColor"/><circle cx="-27.5" cy="11.4" r="2.2" stroke="none" fill="currentColor"/><circle cx="-48.0" cy="0.0" r="3.4" stroke="none" fill="currentColor"/><circle cx="-27.5" cy="-11.4" r="2.2" stroke="none" fill="currentColor"/><circle cx="-33.9" cy="-33.9" r="3.4" stroke="none" fill="currentColor"/><circle cx="-11.4" cy="-27.5" r="2.2" stroke="none" fill="currentColor"/></svg><svg class="burst" style="left:38%;top:77%;width:34px;color:#fff3d9;animation-delay:0.45s" viewBox="-54 -54 108 108" aria-hidden="true"><path class="full" d="M0-50Q3.5-3.5 50 0 3.5 3.5 0 50-3.5 3.5-50 0-3.5-3.5 0-50Z"/></svg><svg class="burst" style="left:54%;top:40%;width:22px;color:#fff3d9;animation-delay:0.5s" viewBox="-54 -54 108 108" aria-hidden="true"><path class="full" d="M0-50Q3.5-3.5 50 0 3.5 3.5 0 50-3.5 3.5-50 0-3.5-3.5 0-50Z"/></svg><svg class="burst" style="left:1.5%;top:14%;width:26px;color:#fff3d9;animation-delay:0.3s" viewBox="-54 -54 108 108" aria-hidden="true"><path class="full" d="M0-50Q3.5-3.5 50 0 3.5 3.5 0 50-3.5 3.5-50 0-3.5-3.5 0-50Z"/></svg><svg class="burst" style="left:74%;top:4%;width:26px;color:var(--must);animation-delay:0.4s" viewBox="-54 -54 108 108" aria-hidden="true"><path class="full" d="M0-50Q3.5-3.5 50 0 3.5 3.5 0 50-3.5 3.5-50 0-3.5-3.5 0-50Z"/></svg>
+      <div>
+        <h1>See why your Commander deck works</h1>
+        <p>Lotusweft is a free deck builder for Magic: The Gathering: a website, a phone app and a Windows program. It draws your deck as a web, so you can see which cards help each other, which ones do nothing, and what to add next.</p>
+        <p class="acts"><a class="button main" href="#start">Start a deck</a><a class="button" href="/#d=AQEJU3F1aXJyZWxzAfFbO3bTikjbu0Qylhg8hkEBp4RIH-zLQRK7OASmWTGWYAGEW0Cx3AlE-pkQIlRMFCS6AUUUht9hYE_3tHzdN2BBejEBdrAD4BWvTyK98hreVDCWSgFlmGwbjlFGBLaF2C-n0SY6AYDppC709Ev8kaKtEkc33KI">Open this example</a></p>
+      </div>
+      <figure aria-label="Five cards from a Squirrel deck, joined by what they do for each other">
+        <svg viewBox="0 0 650 500" aria-hidden="true">
+            <circle class="sun" cx="325" cy="250" r="172" />
+            <g class="orbits"><ellipse id="o1" cx="325" cy="250" rx="318" ry="104" transform="rotate(-24 325 250)" /><ellipse cx="325" cy="250" rx="318" ry="104" transform="rotate(24 325 250)" /><ellipse cx="325" cy="250" rx="232" ry="78" transform="rotate(90 325 250)" /></g>
+            <path class="threads" d="M65 110 325 250M65 390 325 250M585 390 325 250M65 110V390" /><path class="combo" pathLength="1" d="M325 250 585 110" />
+            <g class="moon" transform="rotate(-24 325 250)"><circle r="9" /></g><g class="moon two" transform="rotate(24 325 250)"><circle r="6" /></g>
+          </svg>
+          <img class="c" src="https://cards.scryfall.io/display/front/1/7/1785cf85-1ac0-4246-9b89-1a8221a8e1b2.webp?1783926835" alt="Chatterfang, Squirrel General" width="488" height="680" fetchpriority=high />
+          <img class="tl" src="https://cards.scryfall.io/display/front/1/2/1269ca79-907e-4932-9e77-a9a5d2929060.webp?1783910738" alt="Hazel of the Rootbloom" width="488" height="680" />
+          <img class="tr" src="https://cards.scryfall.io/display/front/1/a/1ac61e84-94d6-4ff7-a00f-29de93f09a38.webp?1783908715" alt="Pitiless Plunderer" width="488" height="680" />
+          <img class="bl" src="https://cards.scryfall.io/display/front/f/a/fa6bfc95-ec7e-46dd-88fd-b0e1ba48bfbc.webp?1783926781" alt="Squirrel Mob" width="488" height="680" />
+          <img class="br" src="https://cards.scryfall.io/display/front/c/4/c43609fb-3cee-44e0-98d0-3ecaba1d5767.webp?1783903779" alt="Zulaport Cutthroat" width="488" height="680" />
+        <b style="left:28.5%;top:36%">Squirrels</b><b style="left:28.5%;top:64%">Tokens</b><b style="left:10%;top:50%">Squirrels</b><b style="left:71.5%;top:64%">Deaths</b><b class="combo" style="left:71.5%;top:36%">Combo</b>
+      </figure>
+    </section>
+    <div class="site edge-of-sky"><svg class="swoop" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true"><path fill="var(--tang)" d="M0 62C360 142 860 104 1440 0V160H0Z"/><path fill="var(--must)" d="M0 76C360 154 860 120 1440 22V160H0Z"/><path fill="var(--turq)" d="M0 90C360 164 860 136 1440 44V160H0Z"/><path fill="var(--page)" d="M0 104C360 174 860 152 1440 66V160H0Z"/></svg></div>
+    <div id="root"><main class="loading"><svg class="lotus" viewBox="0 0 300 210" aria-hidden="true"><circle class="halo" cx="150" cy="105" r="80"/><g transform="rotate(-24 150 105)"><ellipse cx="150" cy="105" rx="136" ry="42"/><circle class="moon" r="8"/></g><g transform="rotate(24 150 105)"><ellipse cx="150" cy="105" rx="136" ry="42"/><circle class="moon two" r="6"/></g><circle class="eye" cx="150" cy="105" r="54"/><g transform="translate(150 145) scale(.28)"><path d="M0 0C-78-88-58-214 0-272 58-214 78-88 0 0Z" style="fill:var(--turq)"/><path d="M0 0C-78-88-58-214 0-272 58-214 78-88 0 0Z" style="fill:var(--turq)"/><path d="M0 0C-78-88-58-214 0-272 58-214 78-88 0 0Z" style="fill:var(--must)"/><path d="M0 0C-78-88-58-214 0-272 58-214 78-88 0 0Z" style="fill:var(--must)"/><path d="M0 0C-78-88-58-214 0-272 58-214 78-88 0 0Z" style="fill:var(--tang)"/></g></svg><h2>Starting up</h2><progress max="1" value="0" aria-label="Loading"></progress></main></div>
+    <section class="site tell">
+      <figure class="set"><svg viewBox="0 0 200 60" aria-hidden="true"><path d="M100 60 48 6M100 60 152 6"/><circle cx="48" cy="6" r="5"/><circle cx="152" cy="6" r="5"/></svg><img src="/deck.webp" alt="A Commander precon open in Lotusweft: the card list, the web of cards that work together, and ideas with reasons" width="1360" height="850" loading="lazy" /></figure>
+      <div>
+        <h2>It always tells you why</h2>
+        <p>Every idea comes with its reason, and with the card it could replace. Less-played cards come first. Nothing in your deck changes until you tap.</p>
+        <h2>It knows over 130,000 combos</h2>
+        <p>See the ones in your deck, the ones you are one card away from, and how likely you are to draw them. The lab can look for new ones with a full rules engine.</p>
+        <h2>It checks the boring parts</h2>
+        <p>Lands, colours, curve, bracket and opening hands are worked out again with every card you move.</p>
+      </div>
+    </section>
+    <section class="site get">
+      <div><h2>Take it off the browser</h2><p>Lotusweft for Windows is a normal program with its own window, menus and deck files. On a phone, add it to your home screen. Both work without internet.</p></div>
+      <svg class="ship" viewBox="-40 -62 80 160" aria-hidden="true"><g class="fire"><path fill="var(--must)" d="M-12 36Q-10 66 0 92 10 66 12 36Z"/><path fill="var(--bone)" d="M-6 36Q-5 52 0 66 5 52 6 36Z"/></g><path fill="#c9431a" d="M-17 8C-34 20-36 36-33 50L-12 36ZM17 8C34 20 36 36 33 50L12 36Z"/><path fill="var(--bone)" d="M0-58C22-34 25 2 15 37H-15C-25 2-22-34 0-58Z"/><path fill="var(--turq)" d="M0-58C9-48 15-37 18-26H-18C-15-37-9-48 0-58ZM-15.500 28H15.500V37H-15.500Z"/><circle cy="-6" r="9.500" fill="#12303a"/><circle cy="-6" r="6" fill="var(--must)"/></svg>
+      <a class="button main" href="/download">Get Lotusweft</a>
+    </section>
+    <footer class="site">
+      <nav aria-label="More"><a href="/commanders">Commander deck ideas</a><a href="/precons">Precon upgrade guides</a><a href="/themes">Deck themes</a><a href="/download">Download</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="https://github.com/GeddyLifeson/Brewer-s-Web">Source code</a></nav>
+      <p>Lotusweft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Card data and pictures from <a href="https://scryfall.com">Scryfall</a>, combos from <a href="https://commanderspellbook.com">Commander Spellbook</a>.</p>
+    </footer>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

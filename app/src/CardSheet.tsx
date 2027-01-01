@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ask, useAsk, useCard, useStatus } from './engine'
-import { Name, Names, Mana, Picture, Sheet, WhyLine, toast } from './pieces'
+import { Lotus, Name, Names, Mana, Picture, Sheet, WhyLine, toast } from './pieces'
 import { add, change, count, cut, has, maybe, own, pass, plain, setCommander, setCount, undo, useStore } from './store'
 import { mask } from './theme'
 import type { About, Analysis, Combo, Deck, Idea } from './types'
@@ -15,7 +15,7 @@ export function CardSheet({ i, deck, a, open, close, lab }: { i: number; deck: D
   const [back, setBack] = useState(false)
   const [whole, setWhole] = useState(false)
   useEffect(() => (setBack(false), setWhole(false)), [i])
-  if (!c) return <Sheet title="Card" close={close}><p>Loading</p></Sheet>
+  if (!c) return <Sheet title="Card" close={close}><Lotus /></Sheet>
   const inDeck = has(deck, i)
   const combos = a?.combos.filter(x => [...x.cards, ...x.fills].includes(i) && x.missing.length === 0) ?? []
   const reasons = new Map<string, Set<number>>()
@@ -153,7 +153,7 @@ export function Combos({ a, deck, open, lab, away, setAway }: { a: Analysis; dec
   return (
     <div className="combos">
       <div className="chips controls"><button aria-pressed={!away} onClick={() => setAway(false)}>Complete</button><button aria-pressed={away} onClick={() => setAway(true)}>And one card away</button></div>
-      {!ready && <p>Combos are still loading.</p>}
+      {!ready && <p className="wait"><Lotus />Combos are still loading.</p>}
       {costly.length > 0 && <p>{costly.length} of these {costly.length === 1 ? 'raises' : 'raise'} the deck to Bracket 4 if {costly.length === 1 ? 'it is' : 'they are'} part of the plan. You aim for {deck.goal}. Combos with three or more pieces stay within the rules of Bracket 3.</p>}
       {deck.proven.map(p => (
         <article className="combo" key={p.cards.join()}>

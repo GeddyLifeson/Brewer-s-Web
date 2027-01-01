@@ -32,7 +32,10 @@ self.addEventListener('fetch', e => {
   // The Windows program has its own files; only pictures need keeping there.
   if (url.origin !== location.origin || url.protocol === 'app:') return
   const home = new URL('./', self.registration.scope).href
-  if (e.request.mode === 'navigate') return e.respondWith(fresh(APP, new Request(home)))
+  // Only the builder is one page; the commander and precon pages are their own.
+  const own = url.pathname === new URL(home).pathname || url.pathname.endsWith('/index.html')
+  if (e.request.mode === 'navigate') return e.respondWith(own ? fresh(APP, new Request(home)) : fetch(e.request).catch(() => caches.match(home, { cacheName: APP })))
+  if (/^\/(fonts\/|pages\.)/.test(url.pathname)) return
   // Names with a fingerprint never change; everything else is asked for again when online.
   const fixed = /-[\w-]{8,}\.\w+$/.test(url.pathname) || url.search.startsWith('?v=')
   e.respondWith((fixed ? first : fresh)(url.pathname.includes('/data/') || url.pathname.includes('/lab/') ? DATA : APP, e.request))

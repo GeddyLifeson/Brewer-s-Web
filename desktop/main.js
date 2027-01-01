@@ -1,7 +1,7 @@
 // The Lotusweft program for Windows. It shows the same app as the website, from files
 // inside the program, so it needs no internet. When there is internet it quietly fetches
 // newer card data for the next start, and newer versions of itself.
-const { app, BrowserWindow, Menu, ipcMain, net, protocol, shell } = require('electron')
+const { app, BrowserWindow, Menu, dialog, ipcMain, nativeTheme, net, protocol, screen, shell } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
@@ -67,6 +67,23 @@ let window
 let waiting = null // a sign-in that came back before the window was ready
 const outside = url => { if (/^https:\/\//.test(url)) void shell.openExternal(url) }
 
+// ---- deck files ----
+let file = null // one that was double-clicked before the window was ready
+const isDeck = f => /\.(lotusdeck|txt|dec|dek)$/i.test(f)
+function readDeck(f) {
+  try {
+    if (!isDeck(f) || fs.statSync(f).size > 2e6) return null
+    app.addRecentDocument(f)
+    return { name: path.basename(f), text: fs.readFileSync(f, 'utf8') }
+  } catch { return null }
+}
+function fromOutside(args) {
+  const f = args.slice(1).find(a => !a.startsWith('-') && isDeck(a))
+  const d = f && readDeck(f)
+  if (d) ready ? window.webContents.send('file', d) : (file = d)
+}
+let ready = false
+
 /** Google and Discord sign-in happen in the normal browser and come back as lotusweft://signed-in?code=… */
 function signedIn(args) {
   const url = args.find(a => a.startsWith('lotusweft://'))
@@ -80,10 +97,14 @@ function signedIn(args) {
 }
 
 function open() {
-  const spot = read(path.join(app.getPath('userData'), 'window.json')) ?? {}
+  let spot = read(path.join(app.getPath('userData'), 'window.json')) ?? {}
+  // A screen that is no longer plugged in must not swallow the window.
+  if (spot.x !== undefined && !screen.getAllDisplays().some(({ workArea: w }) => spot.x < w.x + w.width - 80 && spot.x + spot.width > w.x + 80 && spot.y >= w.y - 10 && spot.y < w.y + w.height - 40)) spot = { width: spot.width, height: spot.height }
+  const night = nativeTheme.shouldUseDarkColors
   window = new BrowserWindow({
-    width: spot.width ?? 1360, height: spot.height ?? 860, x: spot.x, y: spot.y, minWidth: 380, minHeight: 560,
-    show: false, backgroundColor: '#1d2530', title: 'Lotusweft', icon: path.join(inside, 'icon-512.png'), autoHideMenuBar: true,
+    width: spot.width ?? 1360, height: spot.height ?? 860, x: spot.x, y: spot.y, minWidth: 720, minHeight: 540,
+    show: false, backgroundColor: night ? '#13343c' : '#e6f4f0', title: 'Lotusweft', icon: path.join(inside, 'icon-512.png'),
+    titleBarStyle: 'hidden', titleBarOverlay: { color: night ? '#13343c' : '#e6f4f0', symbolColor: night ? '#eee' : '#222', height: 37 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   })
   if (spot.big) window.maximize()
@@ -92,7 +113,7 @@ function open() {
     window.webContents.session.flushStorageData()
     fs.writeFileSync(path.join(app.getPath('userData'), 'window.json'), JSON.stringify({ ...window.getNormalBounds(), big: window.isMaximized() }))
   })
-  window.on('closed', () => (window = null))
+  window.on('closed', () => ((window = null), (ready = false)))
   window.webContents.setWindowOpenHandler(({ url }) => (outside(url), { action: 'deny' }))
   window.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(HOME)) { e.preventDefault(); outside(url) } })
   window.webContents.session.setPermissionRequestHandler((_, what, yes) => yes(['clipboard-sanitized-write', 'persistent-storage', 'fullscreen'].includes(what)))
@@ -111,25 +132,50 @@ async function check() {
 if (!app.requestSingleInstanceLock()) app.quit()
 else {
   app.setAsDefaultProtocolClient('lotusweft')
-  app.on('second-instance', (_, args) => signedIn(args))
+  app.on('second-instance', (_, args) => (signedIn(args), fromOutside(args)))
   app.on('window-all-closed', () => app.quit())
   ipcMain.on('outside', (_, url) => typeof url === 'string' && outside(url))
   ipcMain.handle('waiting', () => { const w = waiting; waiting = null; return w })
+  const filters = [{ name: 'Decks', extensions: ['lotusdeck', 'txt', 'dec', 'dek'] }]
+  ipcMain.handle('open-file', async () => {
+    const r = await dialog.showOpenDialog(window, { title: 'Open a deck file', filters, properties: ['openFile'] })
+    return r.canceled ? null : readDeck(r.filePaths[0])
+  })
+  ipcMain.handle('save-file', async (_, name, text) => {
+    const kind = name.endsWith('.txt') ? { name: 'Text', extensions: ['txt'] } : { name: 'Lotusweft deck', extensions: ['lotusdeck'] }
+    const r = await dialog.showSaveDialog(window, { title: 'Save a copy', defaultPath: path.join(app.getPath('documents'), String(name).replace(/[<>:"/\\|?*\x00-\x1f]/g, '')), filters: [kind] })
+    if (r.canceled || !r.filePath) return false
+    fs.writeFileSync(r.filePath, String(text))
+    app.addRecentDocument(r.filePath)
+    return true
+  })
+  ipcMain.on('files-ready', () => { ready = true; if (file) window.webContents.send('file', file); file = null })
+  ipcMain.on('colors', (_, color, symbolColor) => { if ([color, symbolColor].every(c => /^#[0-9a-f]{6}$/.test(c))) try { window?.setTitleBarOverlay?.({ color, symbolColor, height: 37 }) } catch {} })
+  ipcMain.on('zoom', (_, way) => { const w = window.webContents; w.setZoomLevel(way ? Math.max(-3, Math.min(4, w.getZoomLevel() + way * 0.5)) : 0) })
+  ipcMain.on('full-screen', () => window.setFullScreen(!window.isFullScreen()))
+  ipcMain.on('quit', () => window.close())
+  ipcMain.on('version', e => { e.returnValue = app.getVersion() })
   app.whenReady().then(() => {
-    Menu.setApplicationMenu(Menu.buildFromTemplate([
-      { label: 'Lotusweft', submenu: [{ role: 'reload', label: 'Start again' }, { role: 'quit', label: 'Close' }] },
-      { label: 'View', submenu: [{ role: 'zoomIn', label: 'Bigger' }, { role: 'zoomOut', label: 'Smaller' }, { role: 'resetZoom', label: 'Normal size' }, { role: 'togglefullscreen', label: 'Full screen' }] },
-    ]))
+    // The menus are drawn in the window's own caption.
+    Menu.setApplicationMenu(null)
     const from = dataFolder()
     serve(from)
     signedIn(process.argv)
+    fromOutside(process.argv)
     open()
     if (process.argv.includes('--check')) return void check()
     setTimeout(() => void freshData(from).catch(() => {}), 15000)
+    let updater = null
+    ipcMain.handle('check-update', async () => {
+      if (!updater) return 'This copy does not update itself'
+      const r = await updater.checkForUpdates().catch(() => null)
+      return !r ? 'Could not check. Are you online?' : r.isUpdateAvailable ? `Version ${r.updateInfo.version} is downloading` : 'You have the newest version'
+    })
     if (app.isPackaged && process.platform === 'win32') {
       const { autoUpdater } = require('electron-updater')
+      updater = autoUpdater
       autoUpdater.on('update-downloaded', () => window?.webContents.send('update'))
-      ipcMain.on('restart', () => autoUpdater.quitAndInstall())
+      ipcMain.on('restart', () => autoUpdater.quitAndInstall(true, true))
       void autoUpdater.checkForUpdates()?.catch(() => {})
     }
   })

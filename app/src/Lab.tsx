@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ask, card, need, useCard } from './engine'
-import { Name, Names, Picture, copy, toast } from './pieces'
+import { Lotus, Name, Names, Picture, copy, toast } from './pieces'
 import { PickCard } from './Home'
 import { plain, rule, saveProven, useStore } from './store'
 import type { Analysis, Deck, Verdict } from './types'
@@ -92,7 +92,7 @@ export function Lab({ deck, a, first, open }: { deck: Deck; a: Analysis; first: 
         {deck.commanders.length > 0 && <button disabled={state.busy} onClick={() => hunt(true, [])}>Hunt in every card in my colours</button>}
         {state.busy && <button onClick={stop}>Stop</button>}
       </div>
-      <p role="status">{state.say}{results.length > 1 && ` ${tried.length} of ${results.length} pairs tried, ${good.length} worth a look.`}</p>
+      <p role="status" className="wait">{state.busy && <Lotus />}<span>{state.say}{results.length > 1 && ` ${tried.length} of ${results.length} pairs tried, ${good.length} worth a look.`}</span></p>
       {alone?.out && <One r={alone} breakIt={() => breakIt(alone.cards)} busy={state.busy} />}
       {results.length > 1 && good.map(r => <One key={r.cards.join()} r={r} breakIt={() => breakIt(r.cards)} busy={state.busy} />)}
       {results.length > 1 && !state.busy && tried.length > 0 && good.length === 0 && <p>None of these pairs looped. That does not prove they never do.</p>}

@@ -1,7 +1,7 @@
 {
   "name": "lotusweft",
   "productName": "Lotusweft",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Build Commander decks as a web of cards that work together.",
   "author": "Lotusweft contributors",
   "license": "MIT",
@@ -51,13 +51,18 @@
           ]
         }
       ],
-      "icon": "site/icon-512.png"
+      "icon": "icon.ico"
     },
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
       "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
       "artifactName": "Lotusweft-Setup.${ext}",
       "shortcutName": "Lotusweft",
+      "uninstallDisplayName": "Lotusweft",
       "deleteAppDataOnUninstall": false
     },
     "electronLanguages": [
@@ -67,6 +72,14 @@
       "provider": "github",
       "owner": "GeddyLifeson",
       "repo": "Brewer-s-Web"
-    }
+    },
+    "fileAssociations": [
+      {
+        "ext": "lotusdeck",
+        "name": "Lotusweft deck",
+        "description": "Lotusweft deck",
+        "icon": "icon.ico"
+      }
+    ]
   }
 }

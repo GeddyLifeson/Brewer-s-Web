@@ -1,8 +1,8 @@
 # Lotusweft
 
-Build Commander decks as a web of cards that work together. Free and works offline. Use it in the browser, install it on a phone, or [download it for Windows](https://github.com/GeddyLifeson/Brewer-s-Web/releases/latest/download/Lotusweft-Setup.exe). Decks stay on your device, unless you choose to make an account.
+Build Commander decks as a web of cards that work together. Works offline. Use it in the browser, install it on a phone, or [download it for Windows](https://github.com/GeddyLifeson/Brewer-s-Web/releases/latest/download/Lotusweft-Setup.exe). Decks stay on your device, unless you choose to make an account.
 
-**Open it:** https://geddylifeson.github.io/lotusweft/
+**Open it:** https://lotusweft.com/
 
 On an iPhone: open the link in Safari, tap Share, then Add to Home Screen.
 

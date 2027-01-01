@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { picture, useCard } from './engine'
+import { sound } from './feel'
 import { store, useStore } from './store'
 import type { Card, Why } from './types'
 
@@ -14,6 +15,22 @@ export function Mana({ cost }: { cost: string }) {
         return p === '//' ? <i key={i}>/</i> : <b key={i} className={'m' + color}>{t}</b>
       })}
     </span>
+  )
+}
+
+const PETALS: [number, string][] = [[-72, 'turq'], [72, 'turq'], [-37, 'must'], [37, 'must'], [0, 'tang']]
+/** Our sign: a lotus with two moons. It opens petal by petal as things arrive; without a share it breathes. */
+export function Lotus({ share }: { share?: number }) {
+  return (
+    <svg className={share === undefined ? 'lotus small' : 'lotus'} viewBox="0 0 300 210" aria-hidden="true">
+      <circle className="halo" cx="150" cy="105" r="80" />
+      <g transform="rotate(-24 150 105)"><ellipse cx="150" cy="105" rx="136" ry="42" /><circle className="moon" r="8" /></g>
+      <g transform="rotate(24 150 105)"><ellipse cx="150" cy="105" rx="136" ry="42" /><circle className="moon two" r="6" /></g>
+      <circle className="eye" cx="150" cy="105" r="54" />
+      <g transform="translate(150 145) scale(.28)">
+        {PETALS.map(([a, c], k) => <path key={a} d="M0 0C-78-88-58-214 0-272 58-214 78-88 0 0Z" style={{ fill: `var(--${c})`, rotate: `${share === undefined || share >= (a ? (Math.abs(a) > 40 ? 0.66 : 0.33) : 0) ? a : 0}deg`, transitionDelay: `${k * 50}ms` }} />)}
+      </g>
+    </svg>
   )
 }
 
@@ -89,6 +106,8 @@ export function Sheet({ title, close, children, wide }: { title: string; close: 
   const box = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     box.current?.showModal()
+    sound('open')
+    return () => sound('close')
   }, [])
   return (
     <dialog ref={box} className={wide ? 'sheet wide' : 'sheet'} aria-label={title} onClose={close} onClick={e => e.target === box.current && close()}>
@@ -113,7 +132,7 @@ export function Toast() {
   }, [t])
   return (
     <div className="toast" role="status" aria-live="polite">
-      {t && <p>{t.text}{t.act && <button className="link" onClick={() => (t.act![1](), set(null))}>{t.act[0]}</button>}</p>}
+      {t && <p key={t.text}><svg viewBox="-50 -50 100 100" aria-hidden="true"><path d="M0-50Q3.5-3.5 50 0 3.5 3.5 0 50-3.5 3.5-50 0-3.5-3.5 0-50Z" /></svg>{t.text}{t.act && <button className="link" onClick={() => (t.act![1](), set(null))}>{t.act[0]}</button>}</p>}
     </div>
   )
 }

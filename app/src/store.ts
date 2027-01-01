@@ -352,6 +352,13 @@ export const plain = (d: Deck) => ({ commanders: d.commanders, cards: d.cards, p
 
 // ---- share links: the whole deck is in the link ----
 const hex = (id: string) => id.replaceAll('-', '').match(/../g)!.map(x => parseInt(x, 16))
+/** A deck as a file of its own, with tags, places and notes. */
+export const toFile = async (d: Deck) => JSON.stringify({ lotusdeck: 1, ...(await pack(d)) })
+export async function fromFile(text: string): Promise<Deck | null> {
+  if (!text.startsWith('{"lotusdeck":1,')) return null
+  // A copy of its own, so opening an old file never overwrites the deck it came from.
+  return { ...(await unpack(JSON.parse(text))), id: blank().id, changed: Date.now() }
+}
 export async function link(d: Deck) {
   const list: [number, number][] = [...d.commanders.map(c => [c, 1] as [number, number]), ...d.cards]
   const cards = await need(list.map(c => c[0]))

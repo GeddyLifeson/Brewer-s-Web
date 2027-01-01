@@ -1,14 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { ask, useAsk, useStatus } from './engine'
 import { QUESTIONS, START, type Answer } from './interview'
-import { Name, Picture, Sheet, toast } from './pieces'
+import { Lotus, Name, Picture, Sheet, toast } from './pieces'
 import { AccountButton } from './Account'
+import { on, run } from './commands'
 import { program } from './program'
+import income from '../../pages/income.json'
 import { blank, fromLink, openDeck, removeDeck, size, useStore } from './store'
 import { COLORS, mask, table } from './theme'
 import { useCard } from './engine'
 import type { Deck, Found } from './types'
-import { GetApp, saved } from './Install'
 import { About } from './Settings'
 
 type Start = 'commander' | 'theme' | 'card' | 'interview' | 'paste' | 'precon'
@@ -21,6 +23,16 @@ const WAYS: [Start, string, string][] = [
   ['precon', 'A precon', 'Start from a box'],
 ]
 
+// Little atomic-age signs, one per way in.
+const SIGNS: Record<string, ReactNode> = {
+  commander: <><circle cx="32" cy="32" r="11" className="a" /><ellipse cx="32" cy="32" rx="28" ry="9" transform="rotate(-28 32 32)" /><circle cx="56" cy="17" r="4" className="b" /></>,
+  theme: <><ellipse cx="32" cy="32" rx="27" ry="10" /><ellipse cx="32" cy="32" rx="27" ry="10" transform="rotate(60 32 32)" /><ellipse cx="32" cy="32" rx="27" ry="10" transform="rotate(120 32 32)" /><circle cx="32" cy="32" r="6" className="a" /></>,
+  card: <><rect x="17" y="10" width="28" height="42" rx="5" transform="rotate(-9 31 31)" className="b" /><path d="M46 4q1 12 13 13-12 1-13 13-1-12-13-13 12-1 13-13Z" className="a" /></>,
+  interview: <><path d="M14 46C6 20 36 2 52 16 40 16 30 24 30 40c0 10-12 14-16 6Z" className="a" /><circle cx="46" cy="46" r="6" className="b" /></>,
+  paste: <><path d="M8 16h34M8 30h46M8 44h26" /><circle cx="52" cy="16" r="5" className="a" /><circle cx="44" cy="44" r="5" className="b" /></>,
+  precon: <><path d="M32 4c12 10 14 26 10 40H22C18 30 20 14 32 4Z" className="b" /><circle cx="32" cy="24" r="6" className="a" /><path d="M21 34 10 50l12-4M43 34l11 16-12-4M32 48v12" /></>,
+}
+
 export function newDeck(part: Partial<Deck>) {
   const d = { ...blank(), ...part }
   openDeck(d)
@@ -30,17 +42,38 @@ export function Home() {
   const { decks } = useStore()
   const [start, setStart] = useState<Start | null>(null)
   const [about, setAbout] = useState(false)
+  // The program's menus reach these sheets too.
+  useEffect(() => on('home', what => (what === 'settings' ? setAbout(true) : setStart(what as Start))), [])
+  const sheets = <>{start && <Starter kind={start} close={() => setStart(null)} />}{about && <About close={() => setAbout(false)} />}</>
+  if (program)
+    return (
+      <main className="home library" style={table(0)}>
+        <nav aria-label="Start">
+          <h2>New deck from</h2>
+          {WAYS.map(([id, name, note]) => <button key={id} title={note} onClick={() => setStart(id)}>{name}</button>)}
+          <h2>Files</h2>
+          <button onClick={() => run('open')}>Open a deck file</button>
+          <AccountButton />
+          <button onClick={() => setAbout(true)}>Settings</button>
+        </nav>
+        <div>
+          <section>
+            <h2>Your decks</h2>
+            {decks.length ? <div className="decks">{decks.map(d => <DeckTile key={d.id} d={d} />)}</div> : <p>No decks yet. Pick a way to start on the left, or drop a deck file anywhere in this window.</p>}
+          </section>
+          <section><h2>Somebody new to lead</h2><p>Commanders few people build around. Different ones every day.</p><Strangers /></section>
+        </div>
+        {sheets}
+      </main>
+    )
   return (
-    <main className="home" style={table(decks[0]?.commanders[0] !== undefined ? 0 : 0)}>
-      <header className="masthead">
-        <h1>Lotusweft</h1>
-        <span className="corner"><AccountButton /><button className="plain" onClick={() => setAbout(true)}>Settings and credits</button></span>
-      </header>
+    <main className="home" id="start">
+      <Corner><AccountButton /><button className="plain" onClick={() => setAbout(true)}>Settings</button></Corner>
       <section>
         <h2>Start a deck from</h2>
         <div className="ways">
           {WAYS.map(([id, name, note]) => (
-            <button key={id} onClick={() => setStart(id)}><strong>{name}</strong><span>{note}</span></button>
+            <button key={id} onClick={() => setStart(id)}><svg viewBox="0 0 64 64" aria-hidden="true">{SIGNS[id]}</svg><strong>{name}</strong><span>{note}</span></button>
           ))}
         </div>
       </section>
@@ -55,11 +88,16 @@ export function Home() {
         <p>Commanders few people build around. Different ones every day.</p>
         <Strangers />
       </section>
-      {start && <Starter kind={start} close={() => setStart(null)} />}
-      {!program && !saved() && <section><h2>Get the app</h2><GetApp /></section>}
-      {about && <About close={() => setAbout(false)} />}
+      {income.tip && <p><a href={income.tip} target="_blank" rel="noopener">Chip in</a> if you would like to keep it going.</p>}
+      {sheets}
     </main>
   )
+}
+
+/** The website's own header has a place for these buttons. */
+function Corner({ children }: { children: ReactNode }) {
+  const at = document.getElementById('corner')
+  return at && createPortal(children, at)
 }
 
 function Strangers() {
@@ -279,11 +317,11 @@ export function Loading() {
   const s = useStatus()
   return (
     <main className="loading">
-      <h1>Lotusweft</h1>
+      <Lotus share={s.failed ? 0 : s.loading} />
       {s.failed ? (
-        <><p>The cards did not load. {s.failed}</p><button onClick={() => location.reload()}>Try again</button></>
+        <><h2>The cards did not load</h2><p>{s.failed}</p><button onClick={() => location.reload()}>Try again</button></>
       ) : (
-        <><progress max={1} value={s.loading} aria-label="Loading cards" /><p>{s.loading < 0.99 ? 'Fetching every Commander card' : 'Reading the cards'}</p><small>About 12 MB the first time. After that it works without internet.</small></>
+        <><h2>{s.loading < 0.99 ? (program ? 'Opening your cards' : 'Fetching every Commander card') : 'Reading the cards'}</h2><progress max={1} value={s.loading} aria-label="Loading cards" />{!program && <small>About 12 MB the first time. After that it works without internet.</small>}</>
       )}
     </main>
   )

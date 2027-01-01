@@ -26,6 +26,7 @@ type Hold =
   | { do: 'size'; area: Area }
   | { do: 'move'; lead: Node | null; area: Area | null; ax: number; ay: number; group: [Node, number, number][]; along: [Node, number, number, number][]; partners: Set<Node>; into?: Node; started: boolean }
 
+const SPIN = 2400 // how long the electrons travel after a change
 export function Web({ deck, a, away, setAway, open, full, setFull, find, fresh, swap }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const live = useRef(new Map<string, Spot>())
@@ -88,6 +89,7 @@ export function Web({ deck, a, away, setAway, open, full, setFull, find, fresh, 
   const hold = useRef<Hold | null>(null)
   const glide = useRef({ vx: 0, vy: 0 })
   const aim = useRef<View | null>(null)
+  const spin = useRef(performance.now())
   const flash = useRef<{ c: number; t: number } | null>(null)
   const frame = useRef(0)
   const areas = useRef(deck.areas)
@@ -148,6 +150,7 @@ export function Web({ deck, a, away, setAway, open, full, setFull, find, fresh, 
       busy = true
     }
     draw.current()
+    if (performance.now() - spin.current < SPIN && !calm()) busy = true
     if (busy) wake()
     else localStorage.setItem('view:' + deck.id, JSON.stringify(v))
   }
@@ -199,13 +202,39 @@ export function Web({ deck, a, away, setAway, open, full, setFull, find, fresh, 
       g.fill()
       g.stroke()
       g.fillStyle = color('--ink')
-      g.font = '600 17px Grenze, serif'
+      g.font = '400 15px Righteous, sans-serif'
       g.textAlign = 'left'
       g.fillText(r.name, r.x + 12, r.y + 21, r.w - 24)
       g.beginPath()
       g.moveTo(r.x + r.w - 5, r.y + r.h - 15)
       g.lineTo(r.x + r.w - 15, r.y + r.h - 5)
       g.stroke()
+    }
+    // The commander is the nucleus: three orbits turn around it, wherever it is.
+    const sun = nodes.find(p => p.boss)
+    if (sun) {
+      const reach = Math.max(240, ...nodes.map(p => Math.hypot(p.x - sun.x, p.y - sun.y))) * 0.98
+      g.strokeStyle = color('--accent')
+      g.fillStyle = color('--accent')
+      g.globalAlpha = 0.1
+      g.beginPath()
+      g.arc(sun.x, sun.y, Math.max(sun.w, sun.h) * 0.95, 0, 7)
+      g.fill()
+      g.globalAlpha = 0.3
+      g.lineWidth = 1.4
+      for (const turn of [-0.42, 0.42, Math.PI / 2]) {
+        g.beginPath()
+        g.ellipse(sun.x, sun.y, reach, reach * 0.36, turn, 0, 7)
+        g.stroke()
+        // One electron to a ring. It goes round once after every change and glides to a stop.
+        const q = calm() ? 1 : Math.min(1, (performance.now() - spin.current) / SPIN)
+        const a = (1 - (1 - q) ** 3) * Math.PI * 2 * (turn < 0 ? -1 : 1)
+        const [ex, ey] = [Math.cos(a) * reach, Math.sin(a) * reach * 0.36]
+        g.beginPath()
+        g.arc(sun.x + ex * Math.cos(turn) - ey * Math.sin(turn), sun.y + ex * Math.sin(turn) + ey * Math.cos(turn), 7, 0, 7)
+        g.fill()
+      }
+      g.globalAlpha = 1
     }
     const glow = flash.current ? { c: flash.current.c, s: Math.sin(Math.min(1, (performance.now() - flash.current.t) / 2600) * Math.PI) } : null
     const chosen = combo ?? glow?.c ?? null
@@ -244,7 +273,7 @@ export function Web({ deck, a, away, setAway, open, full, setFull, find, fresh, 
         g.fill()
         g.stroke()
         g.fillStyle = color(on ? '--on-accent' : '--ink')
-        g.font = '600 16px Grenze, serif'
+        g.font = '400 14px Righteous, sans-serif'
         g.textAlign = 'center'
         g.fillText(`${p.say}  ${p.count}`, p.x, p.y + 5, p.w - 12)
         continue
@@ -356,6 +385,7 @@ export function Web({ deck, a, away, setAway, open, full, setFull, find, fresh, 
   }, [fresh, combos])
 
   // Once something was done with the chosen cards, they are let go.
+  useEffect(() => ((spin.current = performance.now()), wake()), [deck.cards])
   useEffect(() => (setSeveral(new Set()), setSelecting(false)), [deck.cards, deck.tags, deck.locks, deck.maybe])
 
   // ---- pan, pinch, wheel, tap, drag ----

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import income from '../../pages/income.json'
 import { need, picture, status } from './engine'
 import { Names, copy, download, toast } from './pieces'
 import { backups, change, dropVersion, has, link, saveVersion, versions, type Version, store, useStore } from './store'
@@ -41,6 +42,7 @@ export function Share({ deck }: { deck: Deck }) {
   const { owned } = useStore()
   const [url, setUrl] = useState('')
   const [old, setOld] = useState<Awaited<ReturnType<typeof backups>>>([])
+  const [buy, setBuy] = useState('')
   const name = (deck.name || 'deck').replace(/[^\w -]/g, '')
   useEffect(() => {
     void link(deck).then(setUrl)
@@ -51,6 +53,10 @@ export function Share({ deck }: { deck: Deck }) {
     const count = new Map(deck.cards)
     return list.filter(c => !owned.has(c.id) && !/^Basic/.test(c.y)).map(c => `${count.get(c.i) ?? 1} ${c.n}`).join('\n')
   }
+  // Made ahead of the tap: phones block a new tab that opens after waiting.
+  useEffect(() => {
+    if (income.shop) void shopping().then(l => setBuy(income.shop + encodeURIComponent('https://www.tcgplayer.com/massentry?productline=Magic&c=' + encodeURIComponent(l.replaceAll(/ \/\/ .*$/gm, '').split('\n').join('||')))))
+  }, [deck, owned])
   return (
     <div className="share">
       <section>
@@ -77,9 +83,11 @@ export function Share({ deck }: { deck: Deck }) {
         <p>Every card you have not marked as owned, without basic lands.</p>
         <div className="acts">
           <button onClick={async () => copy((await shopping()) || 'Nothing to buy', 'Shopping list copied')}>Copy the shopping list</button>
+          {income.shop && <a className="button" href={buy} target="_blank" rel="sponsored noopener">Buy on TCGplayer</a>}
           <button onClick={async () => { const l = await need([...deck.commanders, ...deck.cards.map(c => c[0])]); l.forEach(c => store.owned.add(c.id)); const { own } = await import('./store'); await own(l[0].id, true); toast('Marked as owned') }}>I own this whole deck</button>
         </div>
       </section>
+      {income.shop && <p><small>The TCGplayer link is paid: we get a share when you buy, at no cost to you.</small></p>}
       <Keep deck={deck} />
       {old.length > 0 && (
         <section>

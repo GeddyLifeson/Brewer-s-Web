@@ -9,7 +9,7 @@ export const mask = (c: string) => LETTERS.reduce((m, l, i) => m | (c.includes(l
 
 export function table(identity: number): CSSProperties {
   const on = hue.filter((_, i) => (identity >> i) & 1)
-  const [a, b] = on.length === 0 ? [[240, 0.012], [240, 0.03]] : on.length === 1 ? [on[0], on[0]] : [on[0], on[1]]
+  const [a, b] = on.length === 0 ? [[192, 0.05], [45, 0.1]] : on.length === 1 ? [on[0], on[0]] : [on[0], on[1]]
   const c = on[2] ?? b
   return { '--h': a[0], '--c': a[1], '--h2': b[0], '--c2': b[1] * 1.7, '--h3': c[0], '--c3': c[1] * 1.7 } as CSSProperties
 }

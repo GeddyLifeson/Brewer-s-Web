@@ -1,3 +1,4 @@
+import { on } from './commands'
 import { useEffect, useRef, useState } from 'react'
 import { Cards } from './Cards'
 import { CardSheet, Combos } from './CardSheet'
@@ -138,6 +139,11 @@ export function DeckView({ deck }: { deck: Deck }) {
     addEventListener('keydown', keys)
     return () => removeEventListener('keydown', keys)
   }, [wide, full])
+
+  useEffect(() => on('deck', what => {
+    if (what === 'find') setFinding({ start: '', mine: false })
+    else wide && SIDE.includes(what as Tab) ? setSide(what as Tab) : setMain(what as Tab)
+  }), [wide])
 
   const show = (t: Tab) => {
     if (!a) return <p className="empty">{error ?? 'Reading the deck'}</p>
