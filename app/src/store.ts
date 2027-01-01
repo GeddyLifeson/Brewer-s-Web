@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react'
-import { ask, need } from './engine'
+import { ask, need, status } from './engine'
 import type { Deck, Proven } from './types'
 
 // ---- a very small store on the device ----
 const open = new Promise<IDBDatabase>((yes, no) => {
-  const r = indexedDB.open('brewers-web', 1)
+  const r = indexedDB.open('lotusweft', 1)
   r.onupgradeneeded = () => ['decks', 'backups', 'things'].forEach(s => r.result.createObjectStore(s))
   r.onsuccess = () => yes(r.result)
   r.onerror = () => no(r.error)
@@ -26,9 +26,17 @@ type Saved = { id: string; name: string; changed: number; goal: number; plan: Re
 
 const used = (d: Deck) => [...new Set([...d.commanders, ...d.cards.map(c => c[0]), ...d.maybe, ...d.liked, ...d.passed, ...d.mine, ...d.roles.map(r => r[0]), ...d.proven.flatMap(p => p.cards), ...d.tags.flatMap(t => t.cards), ...[...Object.keys(d.spots), ...d.locks, ...Object.keys(d.notes)].filter(k => /^\d+$/.test(k)).map(Number)])]
 
+/** Oracle ids already asked for, so a deck can be written at once when the page is closing. */
+const known = new Map<number, string>()
+async function learn(list: number[]) {
+  const fresh = list.filter(c => !known.has(c))
+  if (fresh.length) (await ask<string[]>('ids', fresh)).forEach((id, k) => known.set(fresh[k], id))
+}
+
 async function pack(d: Deck): Promise<Saved> {
   const list = used(d)
-  const ids = await ask<string[]>('ids', list)
+  await learn(list)
+  const ids = list.map(c => known.get(c)!)
   const { id, name, changed, goal, plan, targets, never, ...deck } = d
   return { id, name, changed, goal, plan, targets, never, cards: Object.fromEntries(list.map((c, k) => [c, ids[k]])), deck }
 }
@@ -82,6 +90,12 @@ export async function load() {
   store.decks = (await Promise.all(saved.map(unpack))).sort((a, b) => b.changed - a.changed)
   store.owned = new Set((await db<string[]>('things', 'readonly', o => o.get('owned'))) ?? [])
   store.rulings = (await db<Record<string, boolean>>('things', 'readonly', o => o.get('rulings'))) ?? {}
+  const rescue = JSON.parse(localStorage.getItem('rescue') ?? 'null') as { data: string; deck: Deck } | null
+  localStorage.removeItem('rescue')
+  if (rescue && rescue.data === status.manifest?.files.cards.file && !store.decks.some(d => d.id === rescue.deck.id && d.changed >= rescue.deck.changed)) {
+    store.decks = [rescue.deck, ...store.decks.filter(d => d.id !== rescue.deck.id)]
+    save(rescue.deck)
+  }
   store.now = store.decks.find(d => d.id === localStorage.getItem('last')) ?? null
   store.loaded = true
   tell()
@@ -90,6 +104,7 @@ export async function load() {
 const saving = new Map<string, number>()
 function save(d: Deck) {
   clearTimeout(saving.get(d.id))
+  void learn(used(d))
   saving.set(d.id, setTimeout(() => void write(d), 250) as unknown as number)
 }
 async function write(d: Deck) {
@@ -102,9 +117,15 @@ async function write(d: Deck) {
   const keys = (await db<string[]>('backups', 'readonly', o => o.getAllKeys())).filter(k => k.startsWith(d.id)).sort()
   for (const k of keys.slice(0, -20)) await db('backups', 'readwrite', o => o.delete(k))
 }
-addEventListener('pagehide', () => {
-  if (store.now && saving.has(store.now.id)) void write(store.now)
-})
+const hurry = () => {
+  if (!store.now || !saving.has(store.now.id)) return
+  clearTimeout(saving.get(store.now.id))
+  // The page may close before the slower save ends, so this copy is kept at once.
+  try { localStorage.setItem('rescue', JSON.stringify({ data: status.manifest?.files.cards.file, deck: store.now })) } catch { /* no room */ }
+  void write(store.now)
+}
+addEventListener('pagehide', hurry)
+addEventListener('visibilitychange', () => document.hidden && hurry())
 
 function show(d: Deck) {
   store.now = d

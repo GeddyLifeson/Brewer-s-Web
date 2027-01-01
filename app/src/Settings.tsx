@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useStatus } from './engine'
+import { GetApp } from './Install'
 import { Sheet } from './pieces'
 import { setting, useStore } from './store'
 
@@ -27,9 +28,9 @@ export function About({ close }: { close: () => void }) {
         <p><button className="link" onClick={() => (localStorage.removeItem('toured'), localStorage.removeItem('hints'), close())}>Show the tour and hints again</button></p>
       </section>
       <section>
-        <h3>Without internet</h3>
-        <p>{localStorage.getItem('offline') ? 'The app, the cards and the combos are on this device and work without internet.' : 'Still saving to this device.'} {room}</p>
-        <p>On an iPhone, use Share, then Add to Home Screen. Without that, Safari may delete your decks after a week away.</p>
+        <h3>Get the app</h3>
+        <GetApp />
+        <p>{room}</p>
       </section>
       <section>
         <h3>Thanks to</h3>
@@ -38,7 +39,7 @@ export function About({ close }: { close: () => void }) {
       </section>
       <section>
         <h3>The small print</h3>
-        <p>Brewer’s Web is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
+        <p>Lotusweft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
         <p>Free, with no accounts and no tracking. Your decks stay on this device. The code is open under the MIT licence.</p>
       </section>
     </Sheet>

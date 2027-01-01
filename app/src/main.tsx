@@ -4,6 +4,7 @@ import '@fontsource/grenze/latin-600.css'
 import './style.css'
 import { useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
+import { keepFresh } from './Install'
 import { DeckView } from './DeckView'
 import { start, useStatus } from './engine'
 import { Home, Loading } from './Home'
@@ -27,6 +28,7 @@ function App() {
     void load().then(shared, () => toast('Your decks could not be read from this device'))
     addEventListener('hashchange', shared)
     void navigator.storage?.persist?.()
+    keepFresh()
     return () => removeEventListener('hashchange', shared)
   }, [ready])
   if (!ready || !loaded) return <Loading />

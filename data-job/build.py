@@ -1,4 +1,4 @@
-"""Builds Brewer's Web's card, tag, combo and precon files from public bulk data.
+"""Builds Lotusweft's card, tag, combo and precon files from public bulk data.
 
   python3 data-job/build.py [--cache DIR] [--out DIR] [--offline]
 
@@ -10,7 +10,7 @@ import argparse, collections, datetime, gzip, hashlib, html, json, re, sys, tarf
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-UA = {"User-Agent": "BrewersWebData/0.1", "Accept": "*/*"}
+UA = {"User-Agent": "LotusweftData/0.1", "Accept": "*/*"}
 SPELLBOOK = "https://json.commanderspellbook.com/variants.json.gz"
 MTGJSON = "https://mtgjson.com/api/v5/"
 BANNED_PAGE = "https://magic.wizards.com/en/banned-restricted-list"

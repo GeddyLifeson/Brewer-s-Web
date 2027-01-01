@@ -20,6 +20,10 @@ export default defineConfig({
     react(),
     {
       name: 'outside-files',
+      // The list the app uses to save all of itself for offline use.
+      generateBundle(_, bundle) {
+        this.emitFile({ type: 'asset', fileName: 'files.json', source: JSON.stringify(Object.keys(bundle).filter(f => !f.endsWith('.html') && !f.endsWith('.woff'))) })
+      },
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           for (const [at, dir] of Object.entries(outside)) {

@@ -1,4 +1,4 @@
-//! Brewer's Web lab: a thin layer over the phase rules engine.
+//! Lotusweft lab: a thin layer over the phase rules engine.
 //!
 //! Two jobs: look for a loop among a few cards (`prove`), and let a basic
 //! computer player run a deck for a few turns (`games`). Every rule decision

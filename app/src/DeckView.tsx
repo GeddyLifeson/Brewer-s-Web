@@ -74,7 +74,7 @@ export function DeckView({ deck }: { deck: Deck }) {
   const name = deck.name || commander?.n.split(/,| \/\/ /)[0] || 'New deck'
   const toLab = (cards: number[]) => (setLab(cards), setSeen(null), setMain('lab'))
 
-  useEffect(() => void (document.title = `${name}, Brewer’s Web`), [name])
+  useEffect(() => void (document.title = `${name}, Lotusweft`), [name])
   useEffect(() => localStorage.setItem('place:' + deck.id, [main, side].join()), [main, side])
   useEffect(() => localStorage.setItem('widths', JSON.stringify(widths)), [widths])
   swapper.open = (card, replaces) => setSwapping({ card, replaces })

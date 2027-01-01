@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { ask, useAsk, useStatus } from './engine'
 import { QUESTIONS, START, type Answer } from './interview'
 import { Name, Picture, Sheet, toast } from './pieces'
-import { blank, openDeck, removeDeck, size, useStore } from './store'
+import { blank, fromLink, openDeck, removeDeck, size, useStore } from './store'
 import { COLORS, mask, table } from './theme'
 import { useCard } from './engine'
 import type { Deck, Found } from './types'
+import { GetApp, saved } from './Install'
 import { About } from './Settings'
 
 type Start = 'commander' | 'theme' | 'card' | 'interview' | 'paste' | 'precon'
@@ -30,7 +31,7 @@ export function Home() {
   return (
     <main className="home" style={table(decks[0]?.commanders[0] !== undefined ? 0 : 0)}>
       <header className="masthead">
-        <h1>Brewer’s Web</h1>
+        <h1>Lotusweft</h1>
         <button className="plain" onClick={() => setAbout(true)}>Settings and credits</button>
       </header>
       <section>
@@ -53,6 +54,7 @@ export function Home() {
         <Strangers />
       </section>
       {start && <Starter kind={start} close={() => setStart(null)} />}
+      {!saved() && <section><h2>Get the app</h2><GetApp /></section>}
       {about && <About close={() => setAbout(false)} />}
     </main>
   )
@@ -242,10 +244,10 @@ function Paste() {
   }
   return (
     <>
-      <p>Works with text from Moxfield, Archidekt, ManaBox, MTGO, Arena or a plain list.</p>
+      <p>Works with a Lotusweft link, and with text from Moxfield, Archidekt, ManaBox, MTGO, Arena or a plain list.</p>
       <textarea rows={12} autoFocus value={text} onChange={e => setText(e.target.value)} placeholder={'Commander\n1 Meren of Clan Nel Toth\n\nDeck\n1 Sol Ring\n1 Viscera Seer'} aria-label="Deck list" />
       <label className="file">Or open a file <input type="file" accept=".txt,.csv,.dec,.dek" onChange={async e => setText((await e.target.files?.[0]?.text()) ?? '')} /></label>
-      <button className="main" disabled={!text.trim()} onClick={read}>Read the list</button>
+      <button className="main" disabled={!text.trim()} onClick={() => (text.includes('#d=') ? fromLink(text).then(d => d && openDeck(d), () => toast('That link is damaged, so the deck could not be read')) : read())}>Read the list</button>
     </>
   )
 }
@@ -275,7 +277,7 @@ export function Loading() {
   const s = useStatus()
   return (
     <main className="loading">
-      <h1>Brewer’s Web</h1>
+      <h1>Lotusweft</h1>
       {s.failed ? (
         <><p>The cards did not load. {s.failed}</p><button onClick={() => location.reload()}>Try again</button></>
       ) : (

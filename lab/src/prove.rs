@@ -88,6 +88,8 @@ struct Setup {
     /// Adds a few one-shot spells to set off a loop that waits for a first push.
     nudge: Option<usize>,
     body: bool,
+    /// Other creatures, artifacts and enchantments, for cards that count them.
+    crowd: bool,
     /// Goes through combat as well.
     fight: bool,
 }
@@ -95,13 +97,16 @@ struct Setup {
 /// Cards the lab uses besides the ones asked about.
 pub const HELPERS: &[&str] = &[
     "Island", "Swamp", "Forest", "Mountain", "Plains", "Wastes", "Lightning Helix", "Opt", "Raise the Alarm",
-    "Scar", "Mons's Goblin Raiders",
+    "Scar", "Mons's Goblin Raiders", "Woodland Changeling", "Nyxborn Courser", "Wall of Wood", "Ornithopter",
 ];
 const NUDGES: &[&str] = &["Lightning Helix", "Opt", "Raise the Alarm", "Scar"];
 /// A plain 1/1 for spells that need a creature to start from.
 const BODY: &str = "Mons's Goblin Raiders";
 
-const PLAIN: Setup = Setup { label: "", mana: 0, lands: 0, all_in_hand: false, nudge: None, body: false, fight: false };
+/// Plain creatures: every creature type, enchantments, defenders and artifacts, three of each.
+const CROWD: &[&str] = &["Woodland Changeling", "Nyxborn Courser", "Wall of Wood", "Ornithopter"];
+
+const PLAIN: Setup = Setup { label: "", mana: 0, lands: 0, all_in_hand: false, nudge: None, body: false, crowd: false, fight: false };
 const SETUPS: &[Setup] = &[
     Setup { label: "No spare mana", ..PLAIN },
     Setup { label: "A few spare mana of each colour", mana: 4, ..PLAIN },
@@ -113,6 +118,8 @@ const SETUPS: &[Setup] = &[
     Setup { label: "Seven lands", mana: 1, lands: 7, ..PLAIN },
     Setup { label: "Cards start in hand, with plenty of mana", mana: 8, all_in_hand: true, ..PLAIN },
     Setup { label: "Cards start in hand, with lands and mana", mana: 4, lands: 7, all_in_hand: true, ..PLAIN },
+    Setup { label: "A full table of plain creatures, and spare mana", mana: 3, crowd: true, ..PLAIN },
+    Setup { label: "Cards start in hand, with another creature and plenty of mana", mana: 8, all_in_hand: true, body: true, ..PLAIN },
     Setup { label: "On the attack, with six lands", lands: 6, body: true, fight: true, ..PLAIN },
 ];
 
@@ -254,6 +261,11 @@ fn lay_out(db: &CardDatabase, request: &Request, setup: &Setup) -> Option<GameSt
     }
     if setup.body {
         sc.add_real_card(ME, BODY, Zone::Battlefield, db);
+    }
+    if setup.crowd {
+        for name in CROWD.iter().flat_map(|n| [n; 3]) {
+            sc.add_real_card(ME, name, Zone::Battlefield, db);
+        }
     }
     if let Some(n) = setup.nudge {
         sc.add_real_card(ME, NUDGES[n], Zone::Hand, db);

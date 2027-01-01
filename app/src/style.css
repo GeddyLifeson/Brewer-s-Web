@@ -319,3 +319,4 @@ h3.v-proven::before { content: '✓ '; } h3.v-proven { font-size: 1.15rem; }
 .places.few { width: max-content; } .places.few > div { flex-wrap: nowrap; }
 .top .main { white-space: nowrap; } @media (max-width: 999px) { h1.title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .top:has(h1) .facts .link { display: none; } }
 .web:has(.chosen) .web-tools { visibility: hidden; }
+.get-app { display: grid; gap: 10px; justify-items: start; max-width: 60ch; } .get-app ol { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; } .get-app progress { width: min(360px, 100%); }

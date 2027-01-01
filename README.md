@@ -1,8 +1,8 @@
-# Brewer's Web
+# Lotusweft
 
 Build Commander decks as a web of cards that work together. Free, works offline, no accounts, and your decks stay on your device.
 
-**Open it:** https://geddylifeson.github.io/brewer-s-web/
+**Open it:** https://geddylifeson.github.io/lotusweft/
 
 On an iPhone: open the link in Safari, tap Share, then Add to Home Screen.
 
@@ -40,4 +40,4 @@ Card data, pictures and tags: [Scryfall](https://scryfall.com). Combos: [Command
 
 Our own code is [MIT](LICENSE).
 
-Brewer's Web is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
+Lotusweft is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.

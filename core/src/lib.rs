@@ -1,4 +1,4 @@
-//! Brewer's Web's always-on engine: everything except playing real games.
+//! Lotusweft's always-on engine: everything except playing real games.
 
 pub mod combos;
 pub mod data;

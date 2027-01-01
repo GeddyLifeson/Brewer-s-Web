@@ -8,7 +8,7 @@ let Lab: any
 let index: { first: string[]; at: number[] }
 let blob: Blob
 const blocks = new Map<number, Record<string, unknown>>()
-const HELP = ['island', 'swamp', 'forest', 'mountain', 'plains', 'wastes', 'lightning helix', 'opt', 'raise the alarm', 'scar', "mons's goblin raiders"]
+const HELP = ['island', 'swamp', 'forest', 'mountain', 'plains', 'wastes', 'lightning helix', 'opt', 'raise the alarm', 'scar', "mons's goblin raiders", 'woodland changeling', 'nyxborn courser', 'wall of wood', 'ornithopter']
 let lab: any
 let inside = ''
 

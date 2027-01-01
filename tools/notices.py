@@ -39,7 +39,7 @@ for name in ["react", "react-dom", "scheduler", "@fontsource-variable/commission
     p = json.loads((here / "package.json").read_text())
     packages[f"{name} {p['version']}"] = (p.get("license", ""), p.get("homepage", ""), texts(here))
 
-print("Brewer's Web contains the work below. Thank you.\n")
+print("Lotusweft contains the work below. Thank you.\n")
 said = {}
 for name, (licence, url, found) in sorted(packages.items()):
     print(f"{name}  ({licence})  {url}".rstrip())

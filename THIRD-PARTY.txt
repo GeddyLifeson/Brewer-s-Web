@@ -1,4 +1,4 @@
-Brewer's Web contains the work below. Thank you.
+Lotusweft contains the work below. Thank you.
 
 @fontsource-variable/commissioner 6.0.2  (OFL-1.1)  https://fontsource.org/fonts/commissioner
 @fontsource/grenze 6.0.2  (OFL-1.1)  https://fontsource.org/fonts/grenze

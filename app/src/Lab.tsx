@@ -117,7 +117,7 @@ function One({ r, breakIt, busy }: { r: Result; breakIt: () => void; busy: boole
   const words = o.steps.map(s => ({ cast: `Cast ${s.card}`, activate: `Use ${s.card}${s.text ? `: ${s.text}` : ''}`, resolve: 'Let it resolve', land: 'Tap your lands', decline: 'Decline', choose: 'Choose' })[s.does] ?? s.does).map((w, k) => w + (o.steps[k].targets.length ? ` (${[...new Set(o.steps[k].targets)].join(', ')})` : ''))
   const write = () => {
     const names = list.map(c => c!.n)
-    return [names.join(' + '), '', 'Result: ' + (o.gains.join(', ') || o.win), 'Start: ' + o.setup, '', 'Steps, then repeat:', ...words.map((w, k) => `${k + 1}. ${w}`), '', `Found with Brewer's Web. Checked by repeating the loop in a rules engine.`].join('\n')
+    return [names.join(' + '), '', 'Result: ' + (o.gains.join(', ') || o.win), 'Start: ' + o.setup, '', 'Steps, then repeat:', ...words.map((w, k) => `${k + 1}. ${w}`), '', `Found with Lotusweft. Checked by repeating the loop in a rules engine.`].join('\n')
   }
   return (
     <article className="combo">
