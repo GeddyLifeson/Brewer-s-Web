@@ -1,0 +1,59 @@
+# What somebody types = cards that must be near the top (first 60).
+board wipe = Blasphemous Act; Wrath of God; Toxic Deluge
+board wipe that spares my creatures = Cyclonic Rift; Plague Wind
+white board wipe = Wrath of God; Farewell
+counter target spell for two mana = Counterspell; Mana Drain
+free counterspell = Force of Will; Fierce Guardianship
+card draw in green = Beast Whisperer; Harmonize
+draw a card whenever a creature enters = Beast Whisperer; Guardian Project
+mana rock = Sol Ring; Arcane Signet
+cheap mana rock = Sol Ring; Mind Stone
+creature that taps for mana = Llanowar Elves; Birds of Paradise
+land ramp = Cultivate; Rampant Growth
+play an extra land each turn = Exploration; Azusa, Lost but Seeking
+search my library for any card = Demonic Tutor; Vampiric Tutor
+find a creature = Worldly Tutor; Green Sun's Zenith
+free sac outlet = Viscera Seer; Ashnod's Altar
+sacrifice a creature to draw cards = Village Rites; Altar's Reap
+drain opponents when a creature dies = Blood Artist; Zulaport Cutthroat
+double my tokens = Doubling Season; Parallel Lives
+double my counters = Doubling Season; Hardened Scales
+make tokens every turn = Bitterblossom; Awakening Zone
+return a creature from graveyard to battlefield = Reanimate; Animate Dead
+exile someone's graveyard = Bojuka Bog; Rest in Peace
+blink my creatures = Ephemerate; Conjurer's Closet
+copy a creature = Clone; Phantasmal Image
+copy a spell = Twincast; Reverberate
+steal a creature = Control Magic; Treachery
+protect my commander = Lightning Greaves; Swiftfoot Boots
+give my creatures haste = Fervor; Fires of Yavimaya
+make my creatures unblockable = Whispersilk Cloak; Rogue's Passage
+extra combat = Aggravated Assault; Seize the Day
+extra turn = Time Warp; Temporal Manipulation
+win the game = Thassa's Oracle; Felidar Sovereign
+whenever i gain life = Ajani's Pridemate; Sanguine Bond
+gain life when a creature enters = Soul Warden; Essence Warden
+landfall = Lotus Cobra; Avenger of Zendikar
+proliferate = Contagion Engine; Evolution Sage
+goblin that makes more goblins = Krenko, Mob Boss; Goblin Rabblemaster
+elf lord = Elvish Archdruid; Elvish Champion
+zombie commander = Wilhelt, the Rotcleaver; Gisa and Geralf
+stop people attacking me = Propaganda; Ghostly Prison
+make opponents discard = Mind Twist; Hymn to Tourach
+everyone draw seven = Wheel of Fortune; Windfall
+make treasure = Professional Face-Breaker; Smothering Tithe
+untap all my creatures = Seedborn Muse; Vitalize
+damage to each opponent = Purphoros, God of the Forge; Impact Tremors
+destroy an artifact or enchantment = Nature's Claim; Disenchant
+make my spells cheaper = Goblin Electromancer; Baral, Chief of Compliance
+cast creatures from my graveyard = Muldrotha, the Gravetide; Karador, Ghost Chieftain
+see the top card of my library and play it = Oracle of Mul Daya; Future Sight
+old blue enchantment that makes opponents pay = Propaganda; Rhystic Study
+t:elf o:"add {g}" mv<=2 = Llanowar Elves; Elvish Mystic
+id:uw t:instant o:counter mv=2 = Counterspell; Mana Drain
+otag:sacrifice-outlet-creature c:b mv=1 = Viscera Seer; Carrion Feeder
+is:commander id=bg o:graveyard = Meren of Clan Nel Toth
+t:creature pow>=10 c:g = Ghalta, Primal Hunger
+lightning bolt = Lightning Bolt
+atraxa = Atraxa, Praetors' Voice
+something like a pillow fort = Propaganda; Ghostly Prison

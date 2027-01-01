@@ -1,0 +1,286 @@
+import { useState } from 'react'
+import { ask, useAsk, useStatus } from './engine'
+import { QUESTIONS, START, type Answer } from './interview'
+import { Name, Picture, Sheet, toast } from './pieces'
+import { blank, openDeck, removeDeck, size, useStore } from './store'
+import { COLORS, mask, table } from './theme'
+import { useCard } from './engine'
+import type { Deck, Found } from './types'
+import { About } from './Settings'
+
+type Start = 'commander' | 'theme' | 'card' | 'interview' | 'paste' | 'precon'
+const WAYS: [Start, string, string][] = [
+  ['commander', 'A commander', 'You know who leads'],
+  ['theme', 'A theme', 'Tokens, graveyards, squirrels'],
+  ['card', 'One card you love', 'Build a deck around it'],
+  ['interview', 'No idea yet', 'A few quick questions'],
+  ['paste', 'A list', 'Paste it from anywhere'],
+  ['precon', 'A precon', 'Start from a box'],
+]
+
+export function newDeck(part: Partial<Deck>) {
+  const d = { ...blank(), ...part }
+  openDeck(d)
+}
+
+export function Home() {
+  const { decks } = useStore()
+  const [start, setStart] = useState<Start | null>(null)
+  const [about, setAbout] = useState(false)
+  return (
+    <main className="home" style={table(decks[0]?.commanders[0] !== undefined ? 0 : 0)}>
+      <header className="masthead">
+        <h1>Brewer’s Web</h1>
+        <button className="plain" onClick={() => setAbout(true)}>Settings and credits</button>
+      </header>
+      <section>
+        <h2>Start a deck from</h2>
+        <div className="ways">
+          {WAYS.map(([id, name, note]) => (
+            <button key={id} onClick={() => setStart(id)}><strong>{name}</strong><span>{note}</span></button>
+          ))}
+        </div>
+      </section>
+      {decks.length > 0 && (
+        <section>
+          <h2>Your decks</h2>
+          <div className="decks">{decks.map(d => <DeckTile key={d.id} d={d} />)}</div>
+        </section>
+      )}
+      <section>
+        <h2>Somebody new to lead</h2>
+        <p>Commanders few people build around. Different ones every day.</p>
+        <Strangers />
+      </section>
+      {start && <Starter kind={start} close={() => setStart(null)} />}
+      {about && <About close={() => setAbout(false)} />}
+    </main>
+  )
+}
+
+function Strangers() {
+  const { out } = useAsk<Found>('search', { text: 'is:commander', sort: 'gems', take: 400 })
+  const day = Math.floor(Date.now() / 864e5)
+  const list = out?.cards.map((c, k) => [c, ((k + 1) * 7919 * (day + 13)) % 10007]).sort((a, b) => a[1] - b[1]).slice(0, 12) ?? []
+  return <div className="strangers">{list.map(([c]) => <Picture key={c} i={c} onClick={() => newDeck({ commanders: [c] })} />)}</div>
+}
+
+function DeckTile({ d }: { d: Deck }) {
+  const boss = d.commanders[0] ?? d.cards[0]?.[0]
+  const c = useCard(boss ?? -1)
+  return (
+    <div className="deck-tile" style={table(mask(c?.c ?? ''))}>
+      {boss !== undefined ? <Picture i={boss} onClick={() => openDeck(d)} /> : <button className="card" onClick={() => openDeck(d)}><span className="words">Empty deck</span></button>}
+      <button className="link" onClick={() => openDeck(d)}>{d.name || (boss !== undefined ? <Name i={boss} /> : 'New deck')}</button>
+      <small>{size(d)} cards</small>
+      <button className="plain" onClick={() => confirm(`Delete ${d.name || 'this deck'}? This cannot be undone.`) && removeDeck(d)}>Delete</button>
+    </div>
+  )
+}
+
+function Starter({ kind, close }: { kind: Start; close: () => void }) {
+  const title = { commander: 'Pick a commander', theme: 'Pick a theme', card: 'Which card do you love?', interview: 'Finding your deck', paste: 'Paste a deck list', precon: 'Pick a precon' }[kind]
+  return (
+    <Sheet title={title} close={close} wide>
+      {kind === 'commander' && <PickCard only="is:commander" pick={c => newDeck({ commanders: [c] })} hint="Name, colours or what it does" />}
+      {kind === 'card' && <Pet />}
+      {kind === 'theme' && <Theme />}
+      {kind === 'interview' && <Interview />}
+      {kind === 'paste' && <Paste />}
+      {kind === 'precon' && <Precons />}
+    </Sheet>
+  )
+}
+
+export function PickCard({ only, pick, hint, within }: { only?: string; pick: (c: number) => void; hint: string; within?: number }) {
+  const [text, setText] = useState('')
+  const { out } = useAsk<Found>('search', { text: `${text} ${only ?? ''}`.trim(), within, sort: text ? 'best' : 'staples', take: 48 })
+  return (
+    <>
+      <input type="search" autoFocus placeholder={hint} aria-label={hint} value={text} onChange={e => setText(e.target.value)} />
+      {out && out.cards.length === 0 && <p className="empty">Nothing found. Try fewer words.</p>}
+      <div className="grid">{out?.cards.map(c => <Picture key={c} i={c} onClick={() => pick(c)} />)}</div>
+    </>
+  )
+}
+
+/** Commanders with the reason each one fits. */
+export function Bosses({ wish, extra }: { wish: object; extra?: Partial<Deck> }) {
+  const { out } = useAsk<[number, number, string[]][]>('commanders', { take: 30, ...wish })
+  if (out && out.length === 0) return <p className="empty">No commander fits all of that. Take something away.</p>
+  return (
+    <div className="bosses">
+      {out?.map(([c, , why]) => (
+        <div key={c}>
+          <Picture i={c} onClick={() => newDeck({ commanders: [c], ...extra })} />
+          <p>{[...new Set(why)].slice(0, 3).join('. ')}</p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Pet() {
+  const [card, setCard] = useState<number | null>(null)
+  if (card === null) return <PickCard pick={setCard} hint="Card name, or what it does" />
+  return (
+    <>
+      <p>Commanders that want <b><Name i={card} /></b>. <button className="link" onClick={() => setCard(null)}>Pick another card</button></p>
+      <Bosses wish={{ card }} extra={{ cards: [[card, 1]], liked: [card] }} />
+      <p><button onClick={() => newDeck({ cards: [[card, 1]], liked: [card] })}>Start without a commander</button></p>
+    </>
+  )
+}
+
+export type Engines = { engines: [string, string, string, string][]; kinds: string[]; roles: [string, string][] }
+
+function Theme() {
+  const { out } = useAsk<Engines>('engines', null)
+  const [plan, setPlan] = useState<Record<string, number>>({})
+  const [colors, setColors] = useState<number | null>(null)
+  const [kind, setKind] = useState('')
+  const flip = (k: string) => setPlan(p => (p[k] ? Object.fromEntries(Object.entries(p).filter(x => x[0] !== k)) : { ...p, [k]: 1 }))
+  const kinds = out?.kinds.filter(k => !plan[k] && kind && k.startsWith(kind.toLowerCase())).slice(0, 8) ?? []
+  return (
+    <>
+      <div className="chips">
+        {Object.keys(plan).filter(k => out?.kinds.includes(k)).map(k => <button key={k} aria-pressed="true" onClick={() => flip(k)}>{k}</button>)}
+        {out?.engines.map(([id, name]) => <button key={id} aria-pressed={!!plan[id]} onClick={() => flip(id)}>{name}</button>)}
+      </div>
+      <input type="search" placeholder="Creature type, such as squirrel" aria-label="Creature type" value={kind} onChange={e => setKind(e.target.value)} />
+      {kinds.length > 0 && <div className="chips">{kinds.map(k => <button key={k} onClick={() => (flip(k), setKind(''))}>{k}</button>)}</div>}
+      <Colors value={colors} set={setColors} />
+      {Object.keys(plan).length > 0 && <Bosses wish={{ plan, colors }} extra={{ plan: {} }} />}
+    </>
+  )
+}
+
+export function Colors({ value, set }: { value: number | null; set: (v: number | null) => void }) {
+  return (
+    <div className="chips" role="group" aria-label="Colours">
+      <button aria-pressed={value === null} onClick={() => set(null)}>Any colours</button>
+      {COLORS.map((c, i) => <button key={c} aria-pressed={value !== null && !!((value >> i) & 1)} onClick={() => set((value ?? 0) ^ (1 << i) || null)}>{c}</button>)}
+    </div>
+  )
+}
+
+function Interview() {
+  const [said, setSaid] = useState<{ at: string; a: Answer }[]>([])
+  const last = said.at(-1)
+  const at = last ? last.a.next : START
+  const back = said.length > 0 && <button className="plain" onClick={() => setSaid(said.slice(0, -1))}>Back</button>
+  if (at) {
+    const q = QUESTIONS[at]
+    return (
+      <div className="interview">
+        <h3>{q.ask}</h3>
+        {q.answers.map(a => <button key={a.say} onClick={() => setSaid([...said, { at, a }])}>{a.say}</button>)}
+        {back}
+      </div>
+    )
+  }
+  const plan: Record<string, number> = {}
+  for (const { a } of said) for (const [k, v] of Object.entries(a.plan ?? {})) plan[k] = Math.max(plan[k] ?? 0, v)
+  const colors = said.find(s => s.a.colors)?.a.colors
+  return <><p>{said.map(s => s.a.say).join('. ')}. {back}</p><Wanted plan={plan} has={colors ?? 0} gems={said.some(s => s.a.gems)} /></>
+}
+
+/** The interview asks for one colour the deck must have, not for the exact colours. */
+function Wanted({ plan, has, gems }: { plan: Record<string, number>; has: number; gems: boolean }) {
+  const { out } = useAsk<[number, number, string[]][]>('commanders', { plan, gems, take: 400 })
+  const list = out?.slice(0, 400) ?? []
+  return (
+    <div className="bosses">
+      {list.map(([c, , why]) => <Maybe key={c} c={c} has={has} why={why} />)}
+    </div>
+  )
+}
+function Maybe({ c, has, why }: { c: number; has: number; why: string[] }) {
+  const card = useCard(c)
+  if (!card || (mask(card.c) & has) !== has) return null
+  return <div><Picture i={c} onClick={() => newDeck({ commanders: [c] })} /><p>{[...new Set(why)].slice(0, 3).join('. ')}</p></div>
+}
+
+export type Import = { commanders: number[]; cards: [number, number][]; maybe: [number, number][]; problems: { line: string; count: number; guesses: number[] }[] }
+
+function Paste() {
+  const [text, setText] = useState('')
+  const [got, setGot] = useState<Import | null>(null)
+  const [fixed, setFixed] = useState<Record<number, number | null>>({})
+  const read = async () => {
+    const r = await ask<Import>('import', text)
+    setFixed({})
+    setGot(r)
+    if (r.problems.length === 0 && r.cards.length + r.commanders.length > 0) done(r, {})
+  }
+  const done = (r: Import, fix: Record<number, number | null>) => {
+    const cards = [...r.cards]
+    r.problems.forEach((p, k) => {
+      const c = fix[k]
+      if (c != null && !cards.some(x => x[0] === c)) cards.push([c, p.count])
+    })
+    newDeck({ name: 'Imported deck', commanders: r.commanders, cards, maybe: r.maybe.map(m => m[0]) })
+    toast(`Loaded ${cards.reduce((n, c) => n + c[1], 0) + r.commanders.length} cards`)
+  }
+  if (got && (got.problems.length > 0 || got.cards.length + got.commanders.length === 0)) {
+    if (got.cards.length + got.commanders.length + got.problems.length === 0) return <p className="empty">There are no cards in that text. <button className="link" onClick={() => setGot(null)}>Try again</button></p>
+    return (
+      <>
+        <p>{got.cards.length + got.commanders.length} cards read. These lines need a look:</p>
+        {got.problems.map((p, k) => (
+          <div className="problem" key={k}>
+            <code>{p.line}</code>
+            <div className="chips">
+              {p.guesses.slice(0, 4).map(g => <button key={g} aria-pressed={fixed[k] === g} onClick={() => setFixed({ ...fixed, [k]: g })}><Name i={g} /></button>)}
+              <button aria-pressed={fixed[k] === null} onClick={() => setFixed({ ...fixed, [k]: null })}>Leave it out</button>
+            </div>
+          </div>
+        ))}
+        <button className="main" onClick={() => done(got, fixed)}>Load the deck</button>
+      </>
+    )
+  }
+  return (
+    <>
+      <p>Works with text from Moxfield, Archidekt, ManaBox, MTGO, Arena or a plain list.</p>
+      <textarea rows={12} autoFocus value={text} onChange={e => setText(e.target.value)} placeholder={'Commander\n1 Meren of Clan Nel Toth\n\nDeck\n1 Sol Ring\n1 Viscera Seer'} aria-label="Deck list" />
+      <label className="file">Or open a file <input type="file" accept=".txt,.csv,.dec,.dek" onChange={async e => setText((await e.target.files?.[0]?.text()) ?? '')} /></label>
+      <button className="main" disabled={!text.trim()} onClick={read}>Read the list</button>
+    </>
+  )
+}
+
+type Precon = { n: string; s: string; e: string; b: number[]; c: [number, number][] }
+function Precons() {
+  const { out, error } = useAsk<Precon[]>('precons', null)
+  const [text, setText] = useState('')
+  const list = (out ?? []).filter(p => (p.n + ' ' + p.e).toLowerCase().includes(text.toLowerCase())).sort((a, b) => (b.e > a.e ? 1 : -1))
+  if (error) return <p className="empty">The precon list is not on this device yet. Open this once while online.</p>
+  return (
+    <>
+      <input type="search" placeholder="Precon name or year" aria-label="Precon name or year" value={text} onChange={e => setText(e.target.value)} />
+      <div className="bosses">
+        {list.slice(0, 60).map(p => (
+          <div key={p.n + p.s}>
+            <Picture i={p.b[0]} onClick={() => newDeck({ name: p.n, commanders: p.b, cards: p.c.filter(c => !p.b.includes(c[0])) })} />
+            <p><strong>{p.n}</strong> {p.e.slice(0, 4)}</p>
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
+export function Loading() {
+  const s = useStatus()
+  return (
+    <main className="loading">
+      <h1>Brewer’s Web</h1>
+      {s.failed ? (
+        <><p>The cards did not load. {s.failed}</p><button onClick={() => location.reload()}>Try again</button></>
+      ) : (
+        <><progress max={1} value={s.loading} aria-label="Loading cards" /><p>{s.loading < 0.99 ? 'Fetching every Commander card' : 'Reading the cards'}</p><small>About 12 MB the first time. After that it works without internet.</small></>
+      )}
+    </main>
+  )
+}

@@ -1,0 +1,83 @@
+{
+ "checked": "2026-12-14",
+ "source": "https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026",
+ "note": "Game Changers come from the card data. Fast mana, land denial and extra turn names are from Wizards' articles, as collected by phase-rs/phase (MIT or Apache-2.0).",
+ "next_check": "2027-03-08",
+ "game_changers_allowed": {
+  "1": 0,
+  "2": 0,
+  "3": 3,
+  "4": 6
+ },
+ "fast_mana_allowed": {
+  "1": 0,
+  "2": 0,
+  "3": 0,
+  "4": 3
+ },
+ "two_card_combo_from": 4,
+ "mass_land_denial_from": 5,
+ "extra_turns_up_to_3": 1,
+ "fast_mana": [
+  "Serra's Sanctum",
+  "Gaea's Cradle",
+  "Ancient Tomb",
+  "Chrome Mox",
+  "Gemstone Caverns",
+  "Grim Monolith",
+  "Lion's Eye Diamond",
+  "Mana Vault",
+  "Mishra's Workshop",
+  "Mox Amber",
+  "Mox Diamond",
+  "Mox Opal"
+ ],
+ "land_denial": [
+  "Armageddon",
+  "Cataclysm",
+  "Catastrophe",
+  "Decree of Annihilation",
+  "Jokulhaups",
+  "Obliterate",
+  "Ravages of War",
+  "Ruination",
+  "Sunder",
+  "Wildfire",
+  "Back to Basics",
+  "Blood Moon",
+  "Contamination",
+  "Hokori, Dust Drinker",
+  "Magus of the Moon",
+  "Overburden",
+  "Rising Waters",
+  "Stasis",
+  "Static Orb",
+  "Winter Orb"
+ ],
+ "extra_turns": [
+  "Beacon of Tomorrows",
+  "Capture of Jingzhou",
+  "Final Fortune",
+  "Karn's Temporal Sundering",
+  "Last Chance",
+  "Nexus of Fate",
+  "Notorious Throng",
+  "Temporal Manipulation",
+  "Time Stretch",
+  "Time Warp",
+  "Walk the Aeons"
+ ],
+ "names": {
+  "1": "Exhibition",
+  "2": "Battlecruiser",
+  "3": "Clash",
+  "4": "High-Power",
+  "5": "Unlimited"
+ },
+ "turns": {
+  "1": 9,
+  "2": 8,
+  "3": 7,
+  "4": 5
+ }
+}

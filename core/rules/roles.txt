@@ -1,0 +1,29 @@
+# The deck's jobs. id | name | usual number | search filter
+# Lines with ">" are finer groups inside the job above.
+land | Lands | 37 | t:land
+ramp | Ramp | 10 | otag:ramp -t:land or otag:repeatable-treasures or otag:cost-reducer -t:land
+> land-ramp | Lands from the library | otag:land-ramp
+> rock | Mana rocks | otag:mana-rock
+> dork | Mana creatures | otag:mana-dork
+> treasure | Treasures | otag:repeatable-treasures
+> reducer | Cheaper spells | otag:cost-reducer
+> ritual | One-time mana | otag:ritual
+draw | Card draw | 10 | otag:draw or otag:card-advantage or otag:draw-engine or otag:repeatable-pure-draw or otag:burst-draw or otag:repeatable-impulsive-draw or otag:curiosity
+> engine | Draws again and again | otag:draw-engine or otag:repeatable-pure-draw or otag:repeatable-impulsive-draw
+> burst | Draws a lot at once | otag:burst-draw
+> loot | Swaps cards | otag:loot or otag:rummage
+removal | Removal | 9 | (otag:spot-removal or otag:removal) -otag:sweeper -otag:counterspell -t:land
+> exile | Exiles | otag:removal-exile
+> creature | Hits creatures | otag:removal-creature
+> artifact | Hits artifacts | otag:removal-artifact
+> enchantment | Hits enchantments | otag:removal-enchantment
+> repeat | Again and again | otag:repeatable-removal
+wipe | Board wipes | 3 | otag:sweeper
+> onesided | Spares your side | otag:sweeper-one-sided
+counter | Counterspells | 0 | otag:counterspell
+protect | Protection | 4 | (otag:protects-creature or otag:protects-all or otag:gives-hexproof or otag:gives-indestructible or otag:gives-shroud or otag:protects-permanent) -t:land
+tutor | Finding cards | 2 | otag:tutor -otag:tutor-land
+recursion | Getting cards back | 3 | otag:regrowth or otag:recursion or otag:reanimate
+sac | Sacrifice outlets | 0 | otag:sacrifice-outlet-creature -otag:removal-sacrifice
+hate | Stopping opponents | 0 | otag:hate-graveyard or otag:cost-increaser or otag:prevent-cast or otag:tax-attack or otag:prevent-activation or otag:hatebear
+finish | Finishers | 4 | otag:overrun or otag:alternate-win-condition or otag:extra-combat-phase or otag:damage-multiplier or otag:impact-effect or otag:blood-artist-ability or otag:burn-player-each or (o:"each opponent loses") or otag:extra-turn

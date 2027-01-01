@@ -1,0 +1,20 @@
+# Rebuilds the lab by hand, after moving to a newer phase. Put the result in lab/built.
+# The card file (lab-cards.*) comes from phase's own card export; see lab/pack_cards.py.
+name: Lab
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo install wasm-bindgen-cli --version 0.2.121 --locked
+        working-directory: core
+      - run: cargo build --lib --release --target wasm32-unknown-unknown
+        working-directory: lab
+      - run: |
+          wasm-bindgen --target web --no-typescript --out-dir out lab/target/wasm32-unknown-unknown/release/brewers_lab.wasm
+          gzip -9 -c out/brewers_lab_bg.wasm > out/brewers_lab.wasm.gz && rm out/brewers_lab_bg.wasm
+      - uses: actions/upload-artifact@v4
+        with: { name: lab-built, path: out }

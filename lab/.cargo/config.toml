@@ -1,0 +1,3 @@
+# phase needs a 16 MB stack in the browser, the same as its own build.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "link-arg=-z", "-C", "link-arg=stack-size=16777216"]

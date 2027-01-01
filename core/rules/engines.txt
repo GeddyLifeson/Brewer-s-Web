@@ -1,0 +1,58 @@
+# The synergy engines. One card makes something, another wants it.
+# id | name | what makers do | makers (search filter) | what wanters do | wanters
+# A third kind of line starts with "x": it multiplies an engine.
+# A line that starts with "!" clashes with an engine.
+tokens | Creature tokens | makes creature tokens | otag:repeatable-creature-tokens or otag:multiple-bodies or (o:"create" o:"creature token") | rewards having many creatures | otag:synergy-token or otag:synergy-token-creature or otag:creature-count-matters or otag:overrun or otag:impact-effect or otag:soul-warden-ability or otag:young-pyromancer-ability -t:sorcery or otag:tokenfall or otag:creaturefall
+fodder | Sacrifice | gives creatures to sacrifice | otag:repeatable-creature-tokens or (t:creature (otag:reanimate-self or otag:castable-from-graveyard or otag:splits-on-death or otag:cheat-death-self or kw:persist or kw:undying)) | sacrifices creatures for value | otag:sacrifice-outlet-creature
+deaths | Creatures dying | makes creatures die | otag:sacrifice-outlet-creature or otag:mass-shrink or otag:mutual-sacrifice | rewards creatures dying | otag:blood-artist-ability or otag:death-trigger or otag:your-sacrifice-matters or otag:morbid or otag:life-and-death-trigger-self
+counters | +1/+1 counters | puts +1/+1 counters on creatures | otag:gives-p1-p1-counters or otag:repeatable-p1-p1-counters or otag:repeatable-proliferate or otag:gives-p1-p1-counters-to-all | rewards +1/+1 counters | otag:p1-p1-counters-matter or otag:counters-matter or otag:counter-fuel-pp
+artifacts | Artifacts | makes or is a cheap artifact | otag:repeatable-artifact-tokens or otag:repeatable-treasures or otag:repeatable-clues or otag:repeatable-food or (t:artifact mv<=3) | rewards artifacts | otag:synergy-artifact or otag:artifactfall or otag:artifact-count-matters or otag:affinity-for-artifacts or otag:metalcraft or otag:improvise or otag:sacrifice-outlet-artifact or otag:cost-reducer-artifact
+enchantments | Enchantments | is an enchantment | t:enchantment -t:aura or otag:repeatable-enchantment-tokens | rewards enchantments | otag:synergy-enchantment or otag:enchantmentfall or otag:enchantment-engine or otag:cost-reducer-enchantment
+spells | Instants and sorceries | is a cheap spell to cast | (t:instant or t:sorcery) mv<=3 | rewards casting spells | otag:synergy-instant or otag:synergy-sorcery or otag:magecraft or otag:prowess-like or otag:young-pyromancer-ability or otag:storm-count-matters or otag:cost-reducer-instant-sorcery or otag:second-spell-matters
+copying | Copying spells | copies spells | otag:copy-spell or otag:copy-instant or otag:copy-sorcery | is a big spell worth copying | (t:instant or t:sorcery) mv>=5
+graveyard | Filling the graveyard | puts cards in your graveyard | otag:mill-self or otag:discard-outlet or otag:repeatable-loot or otag:repeatable-rummage or otag:tutor-to-graveyard or otag:mulch or otag:repeatable-surveil | uses a full graveyard | otag:reanimate or otag:cards-in-graveyard-matter or otag:undergrowth or otag:threshold or otag:delve or otag:lhurgoyf or otag:card-types-in-graveyard-matter or otag:gives-castable-from-graveyard or otag:castable-from-graveyard or otag:activate-from-graveyard or otag:trigger-from-graveyard or otag:graveyard-fuel
+reanimation | Cheating out big creatures | brings creatures back from the graveyard | otag:reanimate-creature or otag:mass-reanimation | is a huge creature to bring back | t:creature mv>=7
+lifegain | Gaining life | gains life often | otag:repeatable-lifegain or otag:soul-warden-ability or otag:gives-lifelink or otag:drain-life | rewards gaining life | otag:lifegain-matters or otag:pridemate or otag:lifegain-to-damage
+lifeloss | Draining opponents | makes opponents lose life | otag:opponent-loses-life or otag:drain-life or otag:burn-player-each or otag:blood-artist-ability | rewards opponents losing life | otag:opponent-life-loss-matters or otag:life-loss-matters
+landfall | Lands entering | puts extra lands onto the battlefield | otag:extra-land or otag:land-ramp or otag:fetchland or otag:play-additional-land or otag:rescue-land or otag:reanimate-land or otag:crucible-of-worlds | rewards lands entering | otag:landfall or otag:land-count-matters or otag:lands-matter
+deadlands | Lands in the graveyard | puts lands in the graveyard | otag:fetchland or otag:sacrifice-outlet-land or otag:discard-outlet-land or otag:mulch | uses lands in the graveyard | otag:lands-in-graveyard-matter or otag:crucible-of-worlds or otag:reanimate-land
+draw | Drawing cards | draws extra cards again and again | otag:repeatable-pure-draw or otag:draw-engine or otag:repeatable-loot or otag:wheel or otag:burst-draw | rewards drawing cards | otag:draw-matters or otag:second-draw-matters or otag:hand-size-matters
+wheels | Emptying hands | makes opponents discard | otag:wheel or otag:discard or otag:repeatable-plunder | punishes discarding or empty hands | otag:opponent-discard-matters or otag:hate-full-hand or otag:rack-effect or otag:draw-hate or otag:hate-empty-hand
+equipment | Equipment | is an Equipment | t:equipment | rewards Equipment | otag:synergy-equipment or otag:cost-reducer-equip-ability or otag:tutor-artifact-equipment
+auras | Auras | is an Aura for your own creature | t:aura (otag:gives-evasion or otag:enlarge or otag:curiosity or otag:gives-trample or otag:gives-flying or otag:gives-hexproof or otag:armoring) | rewards Auras | otag:synergy-aura or otag:ethereal-armor or otag:uril-ability or otag:heroic
+blink | Entering again | lets creatures enter again | otag:flicker-creature or otag:flicker-slow or otag:rescue-creature or otag:man-o-war or otag:copy-creature | does something when it enters | t:creature (o:"when this creature enters" or o:"when ~ enters" or o:"whenever this creature enters")
+untap | Untapping | untaps your permanents | otag:untapper-creature or otag:untapper-permanent or otag:extra-untap or otag:untapper-artifact | has a strong tap ability | (t:creature or t:artifact) o:"{t}:" -t:equipment -o:"{t}: add {c}."
+attack | Attacking | helps creatures attack | otag:extra-combat-phase or otag:gives-haste or otag:gives-unblockable or otag:gives-evasion or otag:gives-menace or otag:gives-flying | rewards attacking or hitting | otag:attack-trigger or otag:saboteur or otag:gives-saboteur or otag:attacking-matters
+power | Big creatures | has or gives big power | t:creature pow>=5 or otag:enlarge or otag:power-doubler | rewards big power | otag:power-matters or otag:ferocious or otag:scales-with-power or otag:formidable
+milling | Milling opponents | mills opponents | otag:mill-opponent or otag:mill-each or otag:mill-any -otag:mill-self | rewards milled cards | otag:synergy-mill or otag:nightveil-theft or otag:reanimate-from-opponent or otag:reanimate-from-any
+walkers | Planeswalkers | is a planeswalker | t:planeswalker | rewards planeswalkers | otag:synergy-planeswalker or otag:protects-planeswalker or otag:repeatable-proliferate
+energy | Energy | makes energy | otag:energy-generator | spends energy | otag:counter-fuel-energy
+legends | Legendary cards | is a legendary permanent | t:legendary mv<=4 -t:land | rewards legendary cards | otag:synergy-legendary or otag:legendfall or otag:synergy-historic
+topdeck | Top of the library | sets up the top of your library | otag:bottom-deck-manipulation or otag:repeatable-scry or otag:tutor-to-top or otag:restock-to-top or otag:repeatable-surveil | uses the top of your library | otag:top-matters or otag:sneak-from-library or otag:gives-castable-from-library or o:"reveal the top card of your library"
+bigmana | Spending lots of mana | makes lots of mana | otag:adds-multiple-mana or otag:mana-increaser or otag:mana-dork-egg | spends any amount of mana | otag:bottomless-mana-sink or otag:x-cost-matters or m:{X}
+poison | Poison | gives poison counters | otag:poisonous or otag:poison-opponents or kw:infect or kw:toxic | grows poison counters | otag:synergy-poison or otag:repeatable-proliferate
+vehicles | Vehicles | is a Vehicle | t:vehicle | rewards or crews Vehicles | otag:synergy-vehicle or otag:alternative-crewing
+lowpower | Small creatures | is a small creature | t:creature pow<=2 mv<=3 | rewards small creatures | otag:synergy-low-power or otag:low-mana-value-matters
+theft | Taking and giving | takes other players' things | otag:theft-creature or otag:theft-permanent or otag:threaten or otag:theft-cast | uses or sacrifices what you took | otag:synergy-theft or otag:free-sacrifice-outlet
+instantspeed | Playing on other turns | lets you act on other turns | otag:gives-flash or kw:flash | rewards acting on other turns | otag:off-turn-casting-matters
+facedown | Face-down cards | plays cards face down | otag:face-down-self or otag:face-down | rewards face-down cards | otag:synergy-face-down or otag:turn-face-up-trigger
+x tokens | otag:token-doubler or otag:token-increaser
+x counters | otag:counter-doubler or otag:counter-increaser
+x blink | otag:trigger-doubler
+x deaths | otag:trigger-doubler
+x lifegain | otag:life-doubler or otag:lifegain-increaser
+x lifeloss | otag:damage-multiplier
+x attack | otag:damage-multiplier or otag:extra-combat-phase
+x bigmana | otag:mana-increaser
+x spells | otag:trigger-doubler o:instant
+x landfall | otag:trigger-doubler o:land
+! graveyard | otag:graveyard-seal otag:symmetrical or (otag:hate-graveyard o:"would be put into a graveyard from anywhere" -o:"opponent's graveyard" -o:"an opponent") or o:"cards in graveyards can't" or o:"all graveyards" o:exile o:"at the beginning"
+! tokens | (otag:hate-token otag:symmetrical) or (otag:sweeper otag:repeatable-removal -otag:sweeper-one-sided)
+! attack | o:"creatures can't attack" -o:"attack you" -o:"enchanted creature" -o:"opponents control can't"
+! artifacts | o:"activated abilities of artifacts can't be activated" -o:"opponents control" or o:"destroy all artifacts"
+! enchantments | o:"destroy all enchantments" or o:"destroy all artifacts and enchantments"
+! blink | o:"entering don't cause abilities to trigger" -o:"opponents control"
+! spells | o:"can't cast more than one spell each turn" -o:"opponent can't cast more than one" or (o:"noncreature spells cost" o:"more to cast" -o:"opponents cast")
+! lifegain | o:"players can't gain life"
+! draw | o:"can't draw more than one card each turn" -o:"opponent can't draw"
+! untap | o:"activated abilities of creatures can't be activated" -o:"opponents control"

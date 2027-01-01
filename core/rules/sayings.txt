@@ -1,0 +1,130 @@
+# What people type = what it means, in search filters.
+# A "?" makes it a wish, not a must. Longest sayings are read first.
+board wipe|boardwipe|wrath|wipe the board|mass removal|kill everything|sweeper|destroy all creatures = otag:sweeper
+one sided board wipe|one sided wipe = otag:sweeper-one-sided
+counter spell|counterspell|counter target spell|counters spells = otag:counterspell
+kill a creature|kill creature|creature removal|kill spell|removal spell = otag:removal-creature
+artifact removal|destroy artifact|kill artifact = otag:removal-artifact
+enchantment removal|destroy enchantment = otag:removal-enchantment
+land destruction|destroy land|kill land = otag:removal-land
+removal|answer = otag:spot-removal
+card draw|draw card|draws card|draw more|drawing = ?(otag:draw or otag:repeatable-pure-draw)
+draw engine|repeatable draw|keep drawing = otag:draw-engine
+ramp|mana ramp|accelerate = otag:ramp
+mana rock|manarock = otag:mana-rock
+mana dork|creature that taps for mana|creature taps for mana = otag:mana-dork
+land ramp|put land onto battlefield|extra land = otag:land-ramp
+ritual|burst mana = otag:ritual
+tutor|search my library|search library|find a card|find any card = otag:tutor -otag:tutor-land
+find a creature|creature tutor = otag:tutor-creature
+find an artifact|artifact tutor = otag:tutor-artifact
+find a land|land tutor = otag:tutor-land
+sac outlet|sacrifice outlet|sacrifice a creature|sacrifice creature = otag:sacrifice-outlet-creature
+free sac outlet|free sacrifice outlet = otag:free-sacrifice-outlet
+make token|token maker|create token|makes token|creature token = otag:repeatable-creature-tokens
+double token|token doubler|twice as many token = otag:token-doubler
+double counter|counter doubler = otag:counter-doubler
+double trigger|trigger twice|trigger an additional time = otag:trigger-doubler
+double damage = (otag:damage-multiplier or o:"double that damage")
+reanimate|reanimation|return creature from graveyard to battlefield|bring back creature|back from the dead = otag:reanimate
+recursion|return from graveyard|get card back = (otag:recursion or otag:regrowth)
+graveyard hate|exile graveyard|stop graveyard = otag:hate-graveyard
+fill graveyard|mill myself|self mill|fill my graveyard = otag:mill-self
+mill opponent|mill = otag:mill-any
+blink|flicker = (otag:flicker-creature or otag:flicker-slow or o:"then return it to the battlefield" or o:"then return that card to the battlefield")
+clone|copy a creature|copy creature = otag:copy-creature
+copy spell|copy my spell = otag:copy-spell
+steal creature|steal|take control = (otag:theft-creature or otag:theft-permanent or o:"gain control of target")
+protect my commander|protect commander|protect creature|protection = (otag:protects-creature or otag:gives-hexproof or otag:gives-indestructible)
+give haste|haste enabler|haste for everyone = otag:gives-haste
+give flying|make flying = otag:gives-flying
+give trample = otag:gives-trample
+unblockable|cant be blocked|can't be blocked = (otag:gives-unblockable or otag:unblockable)
+extra combat|additional combat = otag:extra-combat-phase
+extra turn|additional turn = otag:extra-turn
+win the game|alternate win|alternative win condition|alt win con = (otag:alternate-win-condition or o:"you win the game")
+gain life|lifegain|life gain = otag:lifegain
+payoff for gaining life|gain life matter|lifegain payoff|whenever i gain life = otag:lifegain-matters
+drain|drain life|drain opponent = (otag:drain-life or otag:blood-artist-ability or o:"each opponent loses")
+landfall|land enter = otag:landfall
+play extra land|extra land per turn|additional land = otag:play-additional-land
+proliferate = kw:proliferate
+anthem|buff all|buff my team|pump team = (otag:anthem or otag:power-boost-to-all)
+equipment = t:equipment
+aura = t:aura
+vehicle = t:vehicle
+planeswalker = t:planeswalker
+instant = t:instant
+sorcery = t:sorcery
+artifact = ~t:artifact
+enchantment = ~t:enchantment
+creature = ~t:creature
+land = t:land
+commander|legend = is:commander
+game changer = is:gamechanger
+white = c>=w
+blue = c>=u
+black = c>=b
+red = c>=r
+green = c>=g
+colorless|colourless = c=c
+cheap|low cost = mv<=2
+one mana|one drop|1 mana = mv=1
+two mana|two drop|2 mana = mv=2
+three mana|three drop|3 mana = mv=3
+free counterspell = (otag:counterspell (otag:counterspell-free or otag:potentially-free or mv=0 or o:"rather than pay this spell"))
+free|free spell|zero mana = (mv=0 or otag:potentially-free or o:"rather than pay this spell" or o:"without paying its mana cost")
+expensive = mv>=6
+big creature|fatty|huge creature = t:creature pow>=6
+old = year<=2003
+new = year>=2026
+tax|make opponent pay = (otag:rhystic or otag:cost-increaser or otag:tax-attack)
+stax|stop opponent|lock = (otag:cost-increaser or otag:prevent-cast or otag:prevent-activation or otag:doesn-t-untap or otag:hatebear)
+pillow fort|stop attack|nobody attack me|stop people attacking me|prevent attack = (otag:tax-attack or otag:pillowfort or otag:prevent-attack or otag:fog)
+discard|make opponent discard = otag:discard
+wheel|everyone draw seven = otag:wheel
+treasure = (otag:repeatable-treasures or o:"treasure token")
+food = o:"food token"
+clue = o:"clue"
+untap all|untap creature = (otag:untapper-creature or otag:extra-untap)
+untap land = otag:untapper-land
+burn|deal damage to opponent|damage to each opponent = (otag:burn-player or otag:burn-player-each)
+ping|pinger = otag:pinger
+when creature die|death trigger|creature dying|whenever a creature die = otag:death-trigger
+enter the battlefield|etb = (o:"when this creature enters" or o:"when ~ enters")
+copy artifact = otag:copy-artifact
+cost less|cost reducer|reduce cost|make spell cheaper|spell cheaper = otag:cost-reducer
+spell matter|cast instant and sorcery|spellslinger = (otag:synergy-instant or otag:magecraft or otag:young-pyromancer-ability)
+group hug|help everyone = otag:group-hug
+goad = (kw:goad or o:goad)
+cast from graveyard = (otag:gives-castable-from-graveyard or otag:castable-from-graveyard)
+cast from top of library|play from top|top of library = (otag:sneak-from-library or o:"from the top of your library")
+draw whenever creature enters|draw when creature enters|draw card whenever creature enters = o:draw (o:"creature you control enters" or o:"creature enters" or o:"creature spell") t:creature or (o:draw o:"creature you control enters")
+double token|double number of token|twice token|token double = otag:token-doubler
+double counter|twice counter|additional counter|extra counter = (otag:counter-doubler or otag:counter-increaser)
+make token|token every turn|make creature token = otag:repeatable-creature-tokens
+token every turn|token each turn|make token turn = otag:repeatable-creature-tokens o:"at the beginning of"
+return creature from graveyard to battlefield|creature from graveyard to battlefield|creature graveyard battlefield = otag:reanimate-creature
+blink creature|flicker creature = (otag:flicker-creature or otag:flicker-slow)
+copy spell|copy instant or sorcery|copy spells = (otag:copy-instant or otag:copy-sorcery or otag:copy-spell)
+steal creature|take creature|steal creatures = (otag:theft-creature or (o:"you control enchanted creature"))
+creature haste|haste to creature|creatures haste = otag:gives-haste
+creature unblockable = otag:gives-unblockable
+creature flying = otag:gives-flying
+creature trample = otag:gives-trample
+creature hexproof = otag:gives-hexproof
+creature indestructible = otag:gives-indestructible
+lord = o:"other" o:"get +1/+1" t:creature
+make opponent discard|opponent discard = (otag:discard (t:sorcery or t:instant or o:"opponent discards" or o:"player discards"))
+make treasure|create treasure = o:"treasure token"
+untap creature|untap all creature = o:"untap all" (o:creature or o:permanent)
+destroy artifact or enchantment|destroy artifact enchantment|artifact enchantment removal = (o:"destroy target artifact or enchantment" or otag:disenchant-naturalize)
+cast creature from graveyard|creature from graveyard = (otag:gives-castable-from-graveyard (o:creature or o:permanent))
+see top card of library|look at top card of library|top card library = o:"top card of your library" (otag:sneak-from-library or otag:gives-castable-from-library or o:"from the top of your library")
+opponent pay|make opponent pay = (otag:rhystic or otag:cost-increaser or otag:tax-attack or otag:toll)
+spare my creature|spare creature|one sided = otag:sweeper-one-sided
+goblin make goblin|goblin make more goblin = o:"goblin creature token" (t:goblin or o:goblin)
+elf make elf = o:"elf warrior creature token" or o:"elf druid creature token"
+double counter|twice counter|additional counter|extra counter = (otag:counter-doubler or otag:counter-increaser or o:"that many plus one +1/+1 counters")
+protect my commander|protect commander|keep my commander alive = (otag:gives-hexproof or otag:gives-shroud or otag:gives-indestructible or otag:protects-creature) -o:sacrifice -t:land
+damage to each opponent|damage each opponent|damage everyone = (o:"damage to each opponent" or o:"damage to each player")

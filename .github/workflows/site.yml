@@ -1,0 +1,51 @@
+# Builds and publishes the site: on every change, and once a day for new card data.
+# If a check fails, nothing is published and the last good site stays up.
+name: Site
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "41 11 * * *" # after Scryfall's daily update, about 10:00 UTC
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - name: Week number, so the large precon file is fetched weekly
+        id: week
+        run: echo "n=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with: { path: data-job/cache/decks.tar.gz, key: "decks-${{ steps.week.outputs.n }}" }
+      - uses: actions/cache/restore@v4
+        with: { path: data/manifest.json, key: "manifest-${{ github.run_id }}", restore-keys: manifest- }
+      - run: python3 -m unittest -v
+        working-directory: data-job
+      - run: python3 data-job/build.py
+      - uses: actions/cache/save@v4
+        with: { path: data/manifest.json, key: "manifest-${{ github.run_id }}" }
+      - uses: actions/cache@v4
+        if: github.event_name != 'schedule'
+        with: { path: core/target, key: "core-${{ hashFiles('core/Cargo.lock') }}" }
+      - name: Small engine tests
+        if: github.event_name != 'schedule'
+        run: cargo test --release
+        working-directory: core
+      - run: npm ci && npm run build
+        working-directory: app
+      - run: ./assemble.sh site
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: deploy
+        uses: actions/deploy-pages@v4
