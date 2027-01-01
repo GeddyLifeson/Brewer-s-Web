@@ -6,5 +6,6 @@ export default defineConfig({
     name: 'lotusweft',
     compatibilityDate: '2026-12-01',
     workersDev: true,
+    domains: ['lotusweft.com', 'www.lotusweft.com'],
   },
 })
