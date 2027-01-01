@@ -216,7 +216,7 @@ for (const [id, name, maker, wanter] of themes) {
 const byName = [...chosen.keys()].sort((a, b) => front(a).localeCompare(front(b)))
 page('/commanders', { title: 'Commander deck ideas: hidden gems for every commander', about: `Deck ideas for ${byName.length} commanders, each with hidden gems, the reason they fit, and combos.`,
   script: 'gallery.js',
-  body: `<h1>Pick your commander</h1><p>${byName.length} commanders, each with cards that suit it and the reason why. Less-played cards come first. Every other commander is in the <a href="/">deck builder</a>.</p>
+  body: `<h1>Pick your commander</h1><p>${byName.length} commanders, each with cards that suit it and the reason why. Less-played cards come first. Every other commander is in the <a href="/#start">deck builder</a>.</p>
 <form class="finder" role="search" hidden>
 <input type="search" name="q" placeholder="Find a commander" aria-label="Find a commander" autocomplete="off">
 <fieldset class="planets"><legend>Colours</legend>${[...'WUBRG', 'C'].map(l => `<label title="${COLOR[l] ?? 'colourless'}"><input type="checkbox" name="c" value="${l}"><span class="p${l}"></span><b>${COLOR[l] ?? 'none'}</b></label>`).join('')}</fieldset>

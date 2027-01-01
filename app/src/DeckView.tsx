@@ -16,6 +16,7 @@ import { Name, Sheet, toast } from './pieces'
 import { Search } from './Search'
 import { Share } from './Share'
 import { canRedo, canUndo, change, openDeck, plain, redo, refuse, undo, useStore } from './store'
+import { program } from './program'
 import { table } from './theme'
 import { Hint, Tour } from './Tour'
 import type { Analysis, Combo, Deck } from './types'
@@ -167,8 +168,9 @@ export function DeckView({ deck }: { deck: Deck }) {
   const tags: [string, string][] = [...deck.tags.map(t => ['tag:' + t.id, t.name] as [string, string]), ...(a?.roles ?? []).filter(r => r.id !== 'land').map(r => ['role:' + r.id, r.name] as [string, string])]
   return (
     <div className={`deck${wide ? ' wide' : ''}${bare ? ' bare' : ''}`} style={{ ...table(a?.identity ?? 0), '--left': widths[0] + 'px', '--right': widths[1] + 'px' } as React.CSSProperties}>
+      {wide && !program && <nav className="site-links" aria-label="Website"><a className="name" href="/" onClick={home}><img src="/mark.svg" alt="" width="36" height="26" />Lotusweft</a>{PLACES.map(([to, n]) => <a key={to} href={to}>{n}</a>)}</nav>}
       <header className="top">
-        <button className="plain" onClick={() => openDeck(null)}>Decks</button>
+        {wide || program ? <button className="plain" onClick={() => openDeck(null)}>Decks</button> : <Places />}
         {guest ? <h1 className="title">{name}</h1> : <input className="title" aria-label="Deck name" value={deck.name} placeholder={name} onChange={e => change(() => ({ name: e.target.value }))} />}
         {a && (
           <p className="facts">
@@ -219,6 +221,34 @@ export function DeckView({ deck }: { deck: Deck }) {
       {seen !== null && <CardSheet i={seen} deck={deck} a={a} open={setSeen} close={() => setSeen(null)} lab={toLab} />}
       {boss && <Sheet title="Pick a commander" close={() => setBoss(false)} wide><PickCard only="is:commander" hint="Name, colours or what it does" pick={c => (change(d => ({ commanders: [c], cards: d.cards.filter(x => x[0] !== c) })), setBoss(false), toast('Commander set', ['Undo', undo]))} /></Sheet>}
     </div>
+  )
+}
+
+const PLACES = [['/commanders', 'Commanders'], ['/precons', 'Precons'], ['/themes', 'Themes'], ['/download', 'Download']]
+const home = (e: React.MouseEvent) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey) return
+  e.preventDefault()
+  openDeck(null)
+}
+/** The rest of the website, one tap away on a phone. */
+function Places() {
+  const box = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    const off = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as globalThis.Node)) box.current?.removeAttribute('open')
+    }
+    // Coming back with the back button should not find it still open.
+    const left = () => box.current?.removeAttribute('open')
+    addEventListener('pointerdown', off, true)
+    addEventListener('keydown', off)
+    addEventListener('pagehide', left)
+    return () => (removeEventListener('pointerdown', off, true), removeEventListener('keydown', off), removeEventListener('pagehide', left))
+  }, [])
+  return (
+    <details className="places-menu" ref={box}>
+      <summary><img src="/mark.svg" alt="" width="36" height="26" />Menu</summary>
+      <nav aria-label="Website"><button onClick={() => openDeck(null)}>All my decks</button>{PLACES.map(([to, n]) => <a key={to} href={to}>{n}</a>)}</nav>
+    </details>
   )
 }
 
