@@ -19,7 +19,7 @@
   "dependencies": {
     "electron-updater": "^6.8.11"
   },
-  "site": "https://geddylifeson.github.io/Brewer-s-Web/",
+  "site": "https://lotusweft.com/",
   "build": {
     "appId": "io.github.geddylifeson.lotusweft",
     "productName": "Lotusweft",
