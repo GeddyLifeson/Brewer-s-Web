@@ -15,7 +15,7 @@ const sideBySide = () => (matchMedia('(pointer: coarse)').matches ? 1 : Math.max
 
 export function Bench({ seats, ready }: { seats: () => Promise<Seated[]>; ready: boolean }) {
   const [games, setGames] = useState(10)
-  const [level, setLevel] = useState(() => (matchMedia('(pointer: coarse)').matches ? 'Easy' : 'Medium'))
+  const [level, setLevel] = useState(() => (matchMedia('(pointer: coarse)').matches ? 'Easy' : 'Medium worlds=1'))
   const [list, setList] = useState<Report[]>([])
   const [names, setNames] = useState<string[]>([])
   const [now, setNow] = useState<Record<number, Report>>({})
@@ -76,7 +76,7 @@ export function Bench({ seats, ready }: { seats: () => Promise<Seated[]>; ready:
       <p>Computer players take every seat, yours too, and play the whole table out with the full rules. They all play equally well, so the decks make the difference.</p>
       <div className="acts">
         <label>Games <select value={games} disabled={busy} onChange={e => setGames(Number(e.target.value))}>{[5, 10, 20, 50].map(n => <option key={n}>{n}</option>)}</select></label>
-        <label>Bots play <select value={level} disabled={busy} onChange={e => setLevel(e.target.value)}><option value="Easy">Relaxed, quick</option><option value="Medium">Steady, slower</option></select></label>
+        <label>Bots play <select value={level} disabled={busy} onChange={e => setLevel(e.target.value)}><option value="Easy">Relaxed, quick</option><option value="Medium worlds=1">Steady, slower</option></select></label>
         {busy ? <button onClick={stop}>Stop</button> : <button className="main" disabled={!ready} onClick={play}>Run the test</button>}
       </div>
       <p role="status" className="wait">{busy && <Lotus />}<span>{say}{busy && turns.length > 0 && `. ${list.length} of ${games} finished, now on turn ${turns.map(round).join(', ')}`}</span></p>
@@ -94,7 +94,7 @@ export function Bench({ seats, ready }: { seats: () => Promise<Seated[]>; ready:
           <p><small>The bots make mistakes a person would not, most of all with combos and long plans. Compare two versions of a deck with this rather than reading the number on its own.</small></p>
         </>
       )}
-      {list.length > over.length && <p>{list.length - over.length} {list.length - over.length === 1 ? 'game was' : 'games were'} called off without a winner.</p>}
+      {list.length > over.length && <p>{list.length - over.length} {list.length - over.length === 1 ? 'game was' : 'games were'} called off without a winner, because nobody could finish or it ran too long.</p>}
     </section>
   )
 }

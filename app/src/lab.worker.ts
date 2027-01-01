@@ -62,11 +62,14 @@ onmessage = async ({ data }) => {
       for (let n = data.from; n < data.games; n += data.every) {
         const begun = JSON.parse(lab.start_game(JSON.stringify({ ...g, seed: data.seed + n, first: n % g.seats.length })))
         if (begun.error) throw new Error(begun.error)
+        // Once in a while a board grows so big that a game would take all day. It is called off.
+        const end = Date.now() + 120_000 * g.seats.length
         for (;;) {
-          const r = JSON.parse(lab.step_game(25))
+          const r = JSON.parse(lab.step_game(10))
           if (r.error) throw new Error(r.error)
-          say({ k: n, [r.done ? 'out' : 'now']: r })
-          if (r.done) break
+          const over = r.done || Date.now() > end
+          say({ k: n, [over ? 'out' : 'now']: r })
+          if (over) break
         }
       }
     }

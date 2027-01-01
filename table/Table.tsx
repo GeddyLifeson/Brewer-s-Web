@@ -92,7 +92,7 @@ function Leave() {
   const { state } = useLocation()
   useEffect(() => {
     // The deck builder says why a game could not start.
-    if (state?.setupError) localStorage.setItem('table-said', String(state.setupError))
+    if (state?.setupError) localStorage.setItem('table-said', String(state.setupError).replace(/^Deck validation failed: |Player deck: /g, ''))
     leave()
   }, [state])
   return <Wait say="Back to your deck" />

@@ -1,0 +1,16 @@
+diff --git a/crates/phase-ai/src/config.rs b/crates/phase-ai/src/config.rs
+index 891ebfe..8eb98a4 100644
+--- a/crates/phase-ai/src/config.rs
++++ b/crates/phase-ai/src/config.rs
+@@ -1703,6 +1703,11 @@ pub fn create_config_for_players(
+         }
+     }
+ 
++    // Lotusweft: a computer player that thinks ahead guesses the cards it cannot see.
++    if platform == Platform::Wasm && config.search.enabled {
++        config.search.determinization_samples = 1;
++    }
++
+     config
+ }
+ 

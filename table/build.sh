@@ -2,7 +2,8 @@
 # Builds the table into table/built: ./table/build.sh PHASE_FOLDER
 # PHASE_FOLDER is a copy of phase at the commit named in lab/Cargo.toml, with its engine built
 # (scripts/build-wasm.sh release) and its packages installed (pnpm install in client/).
-# Our entry page sits beside phase's files while it builds; none of phase's files are changed.
+# Before building the engine, apply table/fair.patch there: it stops computer players from seeing
+# hidden cards. Our entry page sits beside phase's files while it builds; nothing else of phase's is changed.
 set -e
 here="$(cd "$(dirname "$0")" && pwd)"
 phase="$(cd "$1" && pwd)/client"

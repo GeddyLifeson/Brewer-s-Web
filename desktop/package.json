@@ -69,9 +69,8 @@
       "en-US"
     ],
     "publish": {
-      "provider": "github",
-      "owner": "GeddyLifeson",
-      "repo": "Brewer-s-Web"
+      "provider": "generic",
+      "url": "https://files.lotusweft.com/"
     },
     "fileAssociations": [
       {

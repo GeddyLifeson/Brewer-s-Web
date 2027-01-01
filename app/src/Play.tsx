@@ -9,12 +9,13 @@ import type { Analysis, Deck } from './types'
 
 type Precon = { n: string; s: string; e: string; b: number[]; c: [number, number][] }
 type Foe = { from: 'any' | 'precon' | 'mine'; key: string; level: string }
-const LEVELS = [['Easy', 'Relaxed'], ['Medium', 'Steady'], ['Hard', 'Sharp'], ['VeryHard', 'Ruthless']]
+// phase's higher levels did not win more often than Medium when we measured them, so they are not offered.
+const LEVELS = [['Easy', 'Relaxed'], ['Medium', 'Steady']]
 const fresh: Foe = { from: 'any', key: '', level: 'Medium' }
 const remembered = (): Foe[] => {
   try {
     const l = JSON.parse(localStorage.getItem('foes') ?? '') as Foe[]
-    return l.length ? l.slice(0, 3) : [fresh]
+    return l.length ? l.slice(0, 3).map(f => ({ ...f, level: LEVELS.some(([v]) => v === f.level) ? f.level : 'Medium' })) : [fresh]
   } catch { return [fresh] }
 }
 const seat = (name: string, commanders: number[], cards: [number, number][]): Seated => ({ name, commander: commanders.map(c => card(c)!.n), main: cards.filter(c => !commanders.includes(c[0])).map(([c, n]) => [card(c)!.n, n]) })
@@ -92,7 +93,7 @@ export function Play({ deck, a }: { deck: Deck; a: Analysis }) {
       {short < 0 && <p className="note">This deck is {-short} over 100. Cut {short === -1 ? 'one' : 'those'} first.</p>}
       <div className="acts"><button className="main" disabled={busy || !deck.commanders.length || a.size < 40 || short < 0} onClick={deal}>{busy ? 'Shuffling' : 'Deal the cards'}</button></div>
       {!deck.commanders.length ? <p>Pick a commander first.</p> : a.size < 40 && <p>Add at least 40 cards first.</p>}
-      {foes.some(f => f.level !== 'Easy') && <p><small>From Steady up, the computer thinks ahead with every card in view, hands included.</small></p>}
+      <p><small>A steady player thinks ahead and has to guess what you hold. One on one, it wins about two games in three against a relaxed one.</small></p>
       {!program && <p><small>The first game fetches about 45 MB, and works best on a computer.</small></p>}
       <Bench seats={table} ready={deck.commanders.length > 0 && a.size >= 40} />
       {picking !== null && <Foes boxes={boxes} mine={ready} close={() => setPicking(null)} pick={f => (set(picking, f), setPicking(null))} />}

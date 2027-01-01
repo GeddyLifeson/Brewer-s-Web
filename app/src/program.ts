@@ -7,4 +7,4 @@ export const program = (window as { program?: {
 } }).program
 /** The website's address, which links made inside the program must use. */
 export const SITE = 'https://lotusweft.com/'
-export const SETUP = 'https://github.com/GeddyLifeson/Brewer-s-Web/releases/latest/download/Lotusweft-Setup.exe'
+export const SETUP = 'https://files.lotusweft.com/Lotusweft-Setup.exe'
