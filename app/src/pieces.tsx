@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { picture, useCard } from './engine'
 import { sound } from './feel'
 import { store, useStore } from './store'
@@ -68,12 +68,11 @@ export function Names({ list, most = 4, open }: { list: number[]; most?: number;
   return (
     <span className="names">
       {list.slice(0, most).map((i, k) => (
-        <span key={i}>
-          {k > 0 && ', '}
-          {open ? <button className="link" onClick={() => open(i)}><Name i={i} /></button> : <Name i={i} />}
-        </span>
+        <Fragment key={i}>
+          <span>{open ? <button className="link" onClick={() => open(i)}><Name i={i} /></button> : <Name i={i} />}{k < Math.min(most, list.length) - 1 && ','}</span>{' '}
+        </Fragment>
       ))}
-      {list.length > most && ` and ${list.length - most} more`}
+      {list.length > most && `and ${list.length - most} more`}
     </span>
   )
 }

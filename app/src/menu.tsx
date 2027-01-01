@@ -29,15 +29,16 @@ export function Menu({ open, lab, tags }: { open: (i: number) => void; lab: (car
   render = again
   const box = useRef<HTMLDivElement>(null)
   const [tagging, setTagging] = useState(false)
+  const [naming, setNaming] = useState(false)
   const first = useCard(now?.cards[0] ?? -1)
-  useEffect(() => setTagging(false), [now])
+  useEffect(() => (setTagging(false), setNaming(false)), [now])
   useLayoutEffect(() => {
     const el = box.current
     if (!el || !now) return
     el.style.left = Math.max(8, Math.min(now.x, innerWidth - el.offsetWidth - 8)) + 'px'
     el.style.top = Math.max(8, Math.min(now.y, innerHeight - el.offsetHeight - 8)) + 'px'
-    el.querySelector('button')?.focus({ preventScroll: true })
-  }, [now, tagging, first])
+    el.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true })
+  }, [now, tagging, naming, first])
   useEffect(() => {
     if (!now) return
     const off = (e: Event) => (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as globalThis.Node)) && shut()
@@ -67,9 +68,18 @@ export function Menu({ open, lab, tags }: { open: (i: number) => void; lab: (car
   return (
     <div ref={box} className="menu" role="menu">
       <b>{name}</b>
-      {tagging ? (
+      {naming ? (
+        <form onSubmit={e => {
+          e.preventDefault()
+          const tag = (new FormData(e.currentTarget).get('tag') as string).trim()
+          if (tag) act(`${name} tagged ${tag}`, () => newTag(tag, cards))()
+        }}>
+          <input name="tag" aria-label="Name of the new tag" placeholder="Name the tag" maxLength={40} autoComplete="off" onKeyDown={e => e.key !== 'Escape' && e.stopPropagation()} />
+          <button>Make the tag</button>
+        </form>
+      ) : tagging ? (
         <>
-          <button onClick={act(`${name} has a new tag`, () => newTag('New tag', cards))}>New tag</button>
+          <button onClick={() => setNaming(true)}>New tag</button>
           {tags.map(([id, n]) => <button key={id} onClick={act(`${name} tagged ${n}`, () => cards.forEach(c => retag(c, id)))}>{n}</button>)}
         </>
       ) : (

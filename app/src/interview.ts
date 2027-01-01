@@ -37,12 +37,12 @@ export const QUESTIONS: Record<string, Question> = {
   type: {
     ask: 'Which creatures?',
     answers: [
-      { say: 'Goblins', plan: { goblin: 1 }, next: 'known' },
-      { say: 'Elves', plan: { elf: 1 }, next: 'known' },
-      { say: 'Zombies', plan: { zombie: 1 }, next: 'known' },
-      { say: 'Dragons', plan: { dragon: 1 }, next: 'known' },
-      { say: 'Cats, dogs or squirrels', plan: { cat: 0.7, dog: 0.7, squirrel: 0.7 }, next: 'known' },
-      { say: 'Something almost nobody plays', plan: { kavu: 0.6, spider: 0.6, homunculus: 0.6, beast: 0.3, fungus: 0.6, crab: 0.6 }, gems: true, next: 'known' },
+      { say: 'Goblins', plan: { Goblin: 1 }, next: 'known' },
+      { say: 'Elves', plan: { Elf: 1 }, next: 'known' },
+      { say: 'Zombies', plan: { Zombie: 1 }, next: 'known' },
+      { say: 'Dragons', plan: { Dragon: 1 }, next: 'known' },
+      { say: 'Cats, dogs or squirrels', plan: { Cat: 0.7, Dog: 0.7, Squirrel: 0.7 }, next: 'known' },
+      { say: 'Something almost nobody plays', plan: { Kavu: 0.6, Spider: 0.6, Homunculus: 0.6, Beast: 0.3, Fungus: 0.6, Crab: 0.6 }, gems: true, next: 'known' },
     ],
   },
   huge: {

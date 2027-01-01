@@ -182,7 +182,7 @@ function Theme() {
   const [colors, setColors] = useState<number | null>(null)
   const [kind, setKind] = useState('')
   const flip = (k: string) => setPlan(p => (p[k] ? Object.fromEntries(Object.entries(p).filter(x => x[0] !== k)) : { ...p, [k]: 1 }))
-  const kinds = out?.kinds.filter(k => !plan[k] && kind && k.startsWith(kind.toLowerCase())).slice(0, 8) ?? []
+  const kinds = out?.kinds.filter(k => !plan[k] && kind && k.toLowerCase().startsWith(kind.trim().toLowerCase())).slice(0, 8) ?? []
   return (
     <>
       <div className="chips">
@@ -268,7 +268,7 @@ function Paste() {
     if (got.cards.length + got.commanders.length + got.problems.length === 0) return <p className="empty">There are no cards in that text. <button className="link" onClick={() => setGot(null)}>Try again</button></p>
     return (
       <>
-        <p>{got.cards.length + got.commanders.length} cards read. These lines need a look:</p>
+        <p>{got.cards.reduce((n, c) => n + c[1], 0) + got.commanders.length} cards read. These lines need a look:</p>
         {got.problems.map((p, k) => (
           <div className="problem" key={k}>
             <code>{p.line}</code>

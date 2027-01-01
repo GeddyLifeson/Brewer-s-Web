@@ -70,7 +70,7 @@ function page(url, { title, about, body, trail = [], identity = '', hidden, scri
   const crumbs = trail.length ? `<p class="trail">${[['/', 'Lotusweft'], ...trail].map(([u, n]) => `<a href="${u}">${esc(n)}</a>`).join(' › ')}</p>` : ''
   const data = trail.length && { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [['/', 'Lotusweft'], ...trail, [url, title]].map(([u, name], k) => ({ '@type': 'ListItem', position: k + 1, name, item: SITE + u })) }
   write(url.slice(1) + '.html', `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script>document.documentElement.dataset.light=localStorage.light||"auto"</script>
 <title>${esc(title)}</title><meta name="description" content="${esc(about)}">
 ${hidden ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${SITE}${url}">`}
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(about)}"><meta property="og:url" content="${SITE}${url}"><meta property="og:type" content="website"><meta property="og:site_name" content="Lotusweft"><meta property="og:image" content="${SITE}/preview.png"><meta name="twitter:card" content="summary_large_image">

@@ -60,7 +60,7 @@ export function Ideas({ deck, a, open, role, setRole }: { deck: Deck; a: Analysi
         {SORTS.map(([id, name]) => <button key={id} aria-pressed={sort === id} onClick={() => setSort(id)}>{name}</button>)}
         <select value={role} onChange={e => setRole(e.target.value)} aria-label="Only ideas for">
           <option value="">For anything</option>
-          <optgroup label="Jobs">{a.roles.map(r => <option key={r.id} value={'role:' + r.id}>{r.name} ({r.have} of {r.target})</option>)}</optgroup>
+          <optgroup label="Jobs">{a.roles.map(r => <option key={r.id} value={'role:' + r.id}>{r.name} ({Math.max(r.have, r.cards.length)}{r.target > 0 && ` of ${r.target}`})</option>)}</optgroup>
           <optgroup label="Your plan">{a.plan.slice(0, 12).map(p => <option key={p.key} value={'plan:' + p.key}>{p.name}</option>)}</optgroup>
         </select>
         <button onClick={() => setting('ideas', ideas === 'big' ? 'compact' : 'big')}>{ideas === 'big' ? 'Compact' : 'Big'}</button>

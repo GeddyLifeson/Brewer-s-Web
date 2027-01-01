@@ -30,7 +30,7 @@ export function Cards({ deck, a, open }: { deck: Deck; a: Analysis; open: (i: nu
       return {
         id: 'role:' + r.id,
         draw: (
-          <Stack key={r.id} id={'role:' + r.id} name={r.name} note={r.target ? `${r.have} of ${r.target}` : String(r.have)} list={isOpen ? [] : r.cards} {...same}
+          <Stack key={r.id} id={'role:' + r.id} name={r.name} note={r.target ? `${Math.max(r.have, r.cards.length)} of ${r.target}` : String(Math.max(r.have, r.cards.length))} list={isOpen ? [] : r.cards} {...same}
             right={fine.length > 1 && <button className="link" onClick={() => setDeep(s => (s.has(r.id) ? new Set([...s].filter(x => x !== r.id)) : new Set([...s, r.id])))}>{isOpen ? 'Together' : 'Finer'}</button>}>
             {isOpen && fine.map(([id, name, cards]) => <Stack key={id} name={name} list={cards} from={'role:' + r.id} {...same} sub />)}
           </Stack>

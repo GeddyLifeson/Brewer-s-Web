@@ -446,7 +446,7 @@ html[data-at='home'] .home { padding-top: 22px; }
 /* The bar over a deck: a deep shade of its second colour, with the racing stripes. */
 .deck, .frame { --deep: light-dark(oklch(0.37 clamp(0.05, var(--c2), 0.1) var(--h2)), oklch(0.28 clamp(0.035, var(--c2), 0.07) var(--h2))); }
 .deck .top { background: linear-gradient(var(--tang) 33%, var(--must) 33% 66%, var(--turq) 66%) bottom / 100% 9px no-repeat, var(--deep); color: var(--bone); padding-bottom: 15px; border: 0; }
-.deck .top :is(.plain, .plain:hover, .link, .title::placeholder, a) { color: inherit; } .deck .top .title:is(:hover, :focus) { background: #fff2; } .deck .top .over { color: var(--must); } .deck .top :focus-visible { outline-color: var(--must); } .deck .top .link { text-decoration-color: #fff8; } .deck .top small { color: inherit; }
+.deck .top :is(.plain, .plain:hover, .link, a) { color: inherit; } .deck .top .title::placeholder { color: inherit; } .deck .top .title:is(:hover, :focus) { background: #fff2; } .deck .top .over { color: var(--must); } .deck .top :focus-visible { outline-color: var(--must); } .deck .top .link { text-decoration-color: #fff8; } .deck .top small { color: inherit; }
 .deck .top :is(.menu, .menu *) { color: var(--ink); }
 .wide .tabs { padding-top: 6px; } .wide .left { padding-top: 12px; }
 .frame { background: var(--deep); color: var(--bone); } .frame .dropdown { color: var(--ink); } .caption > b, .frame .status { color: inherit; } .caption button:is(:hover, [aria-expanded='true']) { background: #fff3; } .frame .status { border: 0; }
@@ -522,3 +522,7 @@ html[data-still] :is(*, ::before, ::after), html[data-still]::view-transition-ne
 .bench ul:not(.wins) li + li { margin-top: 5px; }
 .bench meter::-webkit-meter-optimum-value { background: var(--turq, #3cc0b2); }
 .bench meter::-moz-meter-bar { background: var(--turq, #3cc0b2); }
+.names > span { white-space: nowrap; } .names > span > * { white-space: normal; }
+.menu form { display: grid; gap: 4px; } .menu input { min-height: 40px; width: 100%; }
+@media (pointer: coarse) { .strip { min-height: 40px; } .chips button, .chips select { min-height: 40px; } .hint button, .bubble button { min-height: 40px; } .top .facts .link { padding-block: 9px; } .why .link, .names .link { padding-block: 4px; } }
+@media (max-width: 640px) { .bar-top nav { gap: 4px 9px; justify-content: space-between; } .bar-top nav a { font-size: 0.85rem; } }

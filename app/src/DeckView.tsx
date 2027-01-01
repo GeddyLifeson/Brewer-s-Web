@@ -18,6 +18,7 @@ import { Search } from './Search'
 import { Share } from './Share'
 import { canRedo, canUndo, change, openDeck, plain, redo, refuse, undo, useStore } from './store'
 import { program } from './program'
+import { About } from './Settings'
 import { table } from './theme'
 import { Hint, Tour } from './Tour'
 import type { Analysis, Combo, Deck } from './types'
@@ -68,6 +69,7 @@ export function DeckView({ deck }: { deck: Deck }) {
   const [seen, setSeen] = useState<number | null>(null)
   const [lab, setLab] = useState<number[]>([])
   const [boss, setBoss] = useState(false)
+  const [settings, setSettings] = useState(false)
   const [finding, setFinding] = useState<{ start: string; mine: boolean } | null>(null)
   const [swapping, setSwapping] = useState<{ card: number; replaces: number } | null>(null)
   const [fresh, setFresh] = useState<Combo | null>(null)
@@ -172,7 +174,7 @@ export function DeckView({ deck }: { deck: Deck }) {
     <div className={`deck${wide ? ' wide' : ''}${bare ? ' bare' : ''}`} style={{ ...table(a?.identity ?? 0), '--left': widths[0] + 'px', '--right': widths[1] + 'px' } as React.CSSProperties}>
       {wide && !program && <nav className="site-links" aria-label="Website"><a className="name" href="/" onClick={home}><img src="/mark.svg" alt="" width="36" height="26" />Lotusweft</a>{PLACES.map(([to, n]) => <a key={to} href={to}>{n}</a>)}</nav>}
       <header className="top">
-        {wide || program ? <button className="plain" onClick={() => openDeck(null)}>Decks</button> : <Places />}
+        {wide || program ? <button className="plain" onClick={() => openDeck(null)}>Decks</button> : <Places settings={() => setSettings(true)} />}
         {guest ? <h1 className="title">{name}</h1> : <input className="title" aria-label="Deck name" value={deck.name} placeholder={name} onChange={e => change(() => ({ name: e.target.value }))} />}
         {a && (
           <p className="facts">
@@ -182,7 +184,8 @@ export function DeckView({ deck }: { deck: Deck }) {
           </p>
         )}
         {guest ? <button className="main" onClick={() => (openDeck({ ...deck }), toast('It is yours now, saved with your decks'))}>Make it mine</button> : <button className="plain" disabled={!canUndo()} onClick={undo}>Undo</button>}
-        {wide && !guest && <button className="plain" disabled={!canRedo()} onClick={redo}>Redo</button>}
+        {!guest && (wide || canRedo()) && <button className="plain" disabled={!canRedo()} onClick={redo}>Redo</button>}
+        {(wide || program) && <button className="plain" onClick={() => setSettings(true)}>Settings</button>}
       </header>
       {guest && <p className="note">You are looking at a shared deck. Nothing is saved until you make it yours.</p>}
       {a?.problems.map(p => <Problem key={p.text} text={p.text} cards={p.cards} deck={deck} open={setSeen} />)}
@@ -221,6 +224,7 @@ export function DeckView({ deck }: { deck: Deck }) {
       {finding && <Palette deck={deck} a={a} start={finding.start} mine={finding.mine} close={() => setFinding(null)} toWeb={() => setMain('web')} />}
       {swapping && a && <Swap deck={deck} idea={swapping} a={a} close={() => setSwapping(null)} />}
       {seen !== null && <CardSheet i={seen} deck={deck} a={a} open={setSeen} close={() => setSeen(null)} lab={toLab} />}
+      {settings && <About close={() => setSettings(false)} />}
       {boss && <Sheet title="Pick a commander" close={() => setBoss(false)} wide><PickCard only="is:commander" hint="Name, colours or what it does" pick={c => (change(d => ({ commanders: [c], cards: d.cards.filter(x => x[0] !== c) })), setBoss(false), toast('Commander set', ['Undo', undo]))} /></Sheet>}
     </div>
   )
@@ -233,7 +237,7 @@ const home = (e: React.MouseEvent) => {
   openDeck(null)
 }
 /** The rest of the website, one tap away on a phone. */
-function Places() {
+function Places({ settings }: { settings: () => void }) {
   const box = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
     const off = (e: Event) => {
@@ -249,7 +253,7 @@ function Places() {
   return (
     <details className="places-menu" ref={box}>
       <summary><img src="/mark.svg" alt="" width="36" height="26" />Menu</summary>
-      <nav aria-label="Website"><button onClick={() => openDeck(null)}>All my decks</button>{PLACES.map(([to, n]) => <a key={to} href={to}>{n}</a>)}</nav>
+      <nav aria-label="Website"><button onClick={() => openDeck(null)}>All my decks</button><button onClick={() => (box.current?.removeAttribute('open'), settings())}>Settings</button>{PLACES.map(([to, n]) => <a key={to} href={to}>{n}</a>)}</nav>
     </details>
   )
 }

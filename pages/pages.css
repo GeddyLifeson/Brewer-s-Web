@@ -1,6 +1,8 @@
 @font-face { font-family: Commissioner; src: url(/fonts/commissioner.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: Righteous; src: url(/fonts/righteous.woff2) format('woff2'); font-weight: 400; font-display: swap; }
-:root { color-scheme: light dark; --h: 192; --c: .05; --h2: 45; --c2: .16; --sky: light-dark(#0e5a62, #0a2f3c); }
+:root[data-light='day'] { color-scheme: light; } :root[data-light='night'] { color-scheme: dark; }
+:root:where(:not([data-light='day'], [data-light='night'])) { color-scheme: light dark; }
+:root { --h: 192; --c: .05; --h2: 45; --c2: .16; --sky: light-dark(#0e5a62, #0a2f3c); }
 *, ::before, ::after { box-sizing: border-box; }
 html { overflow-x: clip; }
 body {
@@ -104,3 +106,4 @@ h2::after { content: ''; display: inline-block; width: .62em; height: .62em; mar
 .gallery[data-what="themes"] .fan { padding: 12px 14px 0; } .gallery[data-what="themes"] .fan img { transform-origin: 50% 100%; } .gallery[data-what="themes"] .fan img:first-child { rotate: -5deg; } .gallery[data-what="themes"] .fan img:last-child { rotate: 5deg; }
 @media (prefers-reduced-motion: reduce) { .gallery img { transition: none; } }
 @media (max-width: 640px) { .finder input[type=search] { flex-basis: 100%; } .planets { justify-content: space-between; } .planets span { width: 36px; height: 36px; } .planets span::after { inset: 9px -10px; } .finder select { flex: 1 1 0; width: 0; min-width: 0; padding: 0 12px; } .finder .luck { flex: 1 1 100%; justify-content: center; } }
+@media (max-width: 640px) { header nav { flex-basis: calc(100% + 14px); margin-right: -14px; gap: 6px 5px; justify-content: space-between; } header nav a { font-size: .83rem; padding: 10px 0; } footer a, .list a { display: inline-block; padding: 8px 0; } }
