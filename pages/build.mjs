@@ -202,36 +202,58 @@ ${shop(pairs.map(x => [x[1].card, 1]), 'Buy the upgrades on TCGplayer')}
 
 // ---- themes ----
 const themes = engines.filter(([id]) => (themed.get(id)?.size ?? 0) >= 6)
+const faces = new Map() // theme id -> the commanders pictured on its tile
 for (const [id, name, maker, wanter] of themes) {
   const lead = ask('commanders', { plan: { [id]: 1 }, take: 24 }).map(([c]) => ({ card: c, why: [], text: clip(cards[c].x || cards[c].f?.[0]?.x || '') }))
+  faces.set(id, lead.slice(0, 3).map(l => l.card))
   page('/themes/' + slug(name), {
     title: `Best ${name.toLowerCase()} commanders in Magic`, trail: [['/themes', 'Themes']],
     about: `${lead.length} commanders for a deck about ${name.toLowerCase()}, with what each one does, and a builder to start from.`,
     body: `<h1>${esc(name)} commanders</h1><p>A deck like this needs two kinds of cards: one that ${esc(maker)}, and one that ${esc(wanter)}. These commanders bring at least one of the two.</p>${grid(lead)}
-<h2>More commanders with this theme</h2><ul class="list">${[...themed.get(id)].filter(c => !lead.some(l => l.card === c)).slice(0, 40).map(c => `<li>${link(c)}</li>`).join('')}</ul>`,
+<h2>More commanders with this theme</h2><ul class="list">${[...themed.get(id)].filter(c => !lead.some(l => l.card === c)).map(c => `<li>${link(c)}</li>`).join('')}</ul>`,
   })
 }
 
 // ---- the lists ----
+// The three picture galleries share these; gallery.js does the searching and sorting.
+const letters = identity => [...identity].filter(l => COLOR[l]).join('') || 'C'
+const pips = (identity, note) => `<p class="pips" aria-label="${colors(identity)}">${letters(identity).split('').map(l => `<i class="p${l}"></i>`).join('')}${note ? `<span>${note}</span>` : ''}</p>`
+const options = list => list.map(([v, n]) => `<option value="${esc(String(v))}">${esc(n)}</option>`).join('')
+const planets = `<fieldset class="planets"><legend>Colours</legend>${[...'WUBRG', 'C'].map(l => `<label title="${COLOR[l] ?? 'colourless'}"><input type="checkbox" name="c" value="${l}"><span class="p${l}"></span><b>${COLOR[l] ?? 'none'}</b></label>`).join('')}</fieldset>`
+const finder = (find, fields) => `<form class="finder" role="search" hidden>
+<input type="search" name="q" placeholder="${find}" aria-label="${find}" autocomplete="off">
+${fields}
+<button type="button" class="button luck">Surprise me</button>
+<p class="count" role="status"></p></form>`
+const gallery = (tiles, attrs = '', none = 'Nothing') => `<ul class="gallery"${attrs}>${tiles.join('')}</ul>
+<p class="nobody" hidden>${none} fits all of that. <button type="button" class="button second">Start over</button></p>
+<p class="acts more" hidden><button type="button" class="button second">Show more</button></p>`
+// Whole cards side by side, never on top of each other, so names and credits stay readable.
+const fan = (list, eager) => `<div class="fan">${list.map(c => img(c, 'small', eager)).join('')}</div>`
+
 const byName = [...chosen.keys()].sort((a, b) => front(a).localeCompare(front(b)))
 page('/commanders', { title: 'Commander deck ideas: hidden gems for every commander', about: `Deck ideas for ${byName.length} commanders, each with hidden gems, the reason they fit, and combos.`,
   script: 'gallery.js',
   body: `<h1>Pick your commander</h1><p>${byName.length} commanders, each with cards that suit it and the reason why. Less-played cards come first. Every other commander is in the <a href="/#start">deck builder</a>.</p>
-<form class="finder" role="search" hidden>
-<input type="search" name="q" placeholder="Find a commander" aria-label="Find a commander" autocomplete="off">
-<fieldset class="planets"><legend>Colours</legend>${[...'WUBRG', 'C'].map(l => `<label title="${COLOR[l] ?? 'colourless'}"><input type="checkbox" name="c" value="${l}"><span class="p${l}"></span><b>${COLOR[l] ?? 'none'}</b></label>`).join('')}</fieldset>
-<select name="t" aria-label="Theme"><option value="">Any theme</option>${themes.map(([id, n]) => `<option value="${esc(String(id))}">${esc(n)}</option>`).join('')}</select>
-<select name="s" aria-label="Order"><option value="">By name</option><option value="cost">Lowest cost first</option><option value="combos">Most combos</option></select>
-<button type="button" class="button luck">Surprise me</button>
-<p class="count" role="status"></p></form>
-<ul class="gallery">${byName.map((c, k) => { const f = facts.get(c), named = f.themes.map(id => engines.find(e => e[0] === id)?.[1]).filter(Boolean); return `<li data-c="${[...(cards[c].c ?? '')].filter(l => COLOR[l]).join('') || 'C'}" data-t=" ${f.themes.join(' ')} " data-v="${cards[c].v ?? 0}" data-k="${f.combos}"><a href="/commanders/${slug(cards[c].n)}">${img(c, 'small', k < 5)}<h2>${esc(front(c))}</h2></a><p>${esc(named.slice(0, 2).join(', ') || f.kinds.join(', ') || clip(cards[c].x || cards[c].f?.[0]?.x || ''))}</p><p class="pips" aria-label="${colors(cards[c].c ?? '')}">${([...(cards[c].c ?? '')].filter(l => COLOR[l]).join('') || 'C').split('').map(l => `<i class="p${l}"></i>`).join('')}${f.combos ? `<span>${f.combos}${f.combos === 5 ? '+' : ''} combo${f.combos === 1 ? '' : 's'}</span>` : ''}</p></li>` }).join('')}</ul>
-<p class="nobody" hidden>Nobody fits all of that. <button type="button" class="button second">Start over</button></p>
-<p class="acts more" hidden><button type="button" class="button second">Show more</button></p>` })
+${finder('Find a commander', `${planets}
+<select name="t" aria-label="Theme">${options([['', 'Any theme'], ...themes])}</select>
+<select name="s" aria-label="Order">${options([['', 'By name'], ['cost', 'Lowest cost first'], ['combos', 'Most combos']])}</select>`)}
+${gallery(byName.map((c, k) => { const f = facts.get(c), named = f.themes.map(id => engines.find(e => e[0] === id)?.[1]).filter(Boolean); return `<li data-c="${letters(cards[c].c ?? '')}" data-t=" ${f.themes.join(' ')} " data-v="${cards[c].v ?? 0}" data-k="${f.combos}"><a href="/commanders/${slug(cards[c].n)}">${img(c, 'small', k < 5)}<h2>${esc(front(c))}</h2></a><p>${esc(named.slice(0, 2).join(', ') || f.kinds.join(', ') || clip(cards[c].x || cards[c].f?.[0]?.x || ''))}</p>${pips(cards[c].c ?? '', f.combos ? `${f.combos}${f.combos === 5 ? '+' : ''} combo${f.combos === 1 ? '' : 's'}` : '')}</li>` }), '', 'Nobody')}` })
 const newest = [...boxesDone].sort((a, b) => b.e.localeCompare(a.e))
+// A collector's edition is the same deck in shinier cards, so it gets a line below instead of a second picture.
+const twin = p => p.n.endsWith(" Collector's Edition") && newest.some(o => p.n.startsWith(o.n + ' '))
 page('/precons', { title: 'Commander precon upgrade guides and decklists', about: `Upgrade guides for ${newest.length} Commander precons: what to cut, what to add and why, mana, speed and full decklists.`,
-  body: `<h1>Commander precon upgrade guides</h1><p>What to take out, what to put in and why, for ${newest.length} precons. Newest first.</p><div class="list">${[...new Set(newest.map(p => p.e.slice(0, 4)))].map(y => `<h3>${y}</h3>${newest.filter(p => p.e.startsWith(y)).map(p => `<div><a href="/precons/${preconUrl.get(p)}">${esc(p.n)}</a> <small>${esc(and(p.b.map(short)))}</small></div>`).join('')}`).join('')}</div>` })
+  script: 'gallery.js',
+  body: `<h1>Commander precon upgrade guides</h1><p>What to take out, what to put in and why, for ${newest.length} precons. Newest first.</p>
+${finder('Precon, commander or year', `${planets}
+<select name="s" aria-label="Order">${options([['', 'Newest first'], ['name', 'By name']])}</select>`)}
+${gallery(newest.filter(p => !twin(p)).map((p, k) => { const id = [...new Set(p.b.flatMap(b => [...(cards[b].c ?? '')]))].sort((a, b) => 'WUBRG'.indexOf(a) - 'WUBRG'.indexOf(b)).join(''); return `<li data-c="${letters(id)}"><a href="/precons/${preconUrl.get(p)}">${p.b.length > 1 ? fan(p.b, k < 5) : img(p.b[0], 'small', k < 5)}<h2>${esc(p.n)}</h2></a><p>${esc(and(p.b.map(front)))}</p>${pips(id, p.e.slice(0, 4))}</li>` }), ' data-what="precons"')}
+<h2>Collector's editions</h2><p>The same decks with special versions of the cards.</p><ul class="list">${newest.filter(twin).map(p => `<li><a href="/precons/${preconUrl.get(p)}">${esc(p.n.replace(" Collector's Edition", ''))}</a></li>`).join('')}</ul>` })
 page('/themes', { title: 'Commander deck themes and who should lead them', about: `${themes.length} Commander deck themes, from tokens to landfall, with the best commanders for each and the reason they fit.`,
-  body: `<h1>Commander deck themes</h1><p>Pick what you want your deck to do, then who should lead it.</p><ul class="rows">${themes.map(([, n, a, b]) => `<li><h3><a href="/themes/${slug(n)}">${esc(n)}</a></h3><p>One card ${esc(a)}, another ${esc(b)}.</p></li>`).join('')}</ul>` })
+  script: 'gallery.js',
+  body: `<h1>Commander deck themes</h1><p>Pick what you want your deck to do, then who should lead it.</p>
+${finder('Find a theme', `<select name="s" aria-label="Order">${options([['', 'By name'], ['most', 'Most commanders']])}</select>`)}
+${gallery([...themes].sort((a, b) => a[1].localeCompare(b[1])).map(([id, n, a, b], k) => `<li data-n="${themed.get(id).size}"><a href="/themes/${slug(n)}" aria-labelledby="theme-${slug(n)}">${fan(faces.get(id), k < 2)}<h2 id="theme-${slug(n)}">${esc(n)}</h2></a><p>${themed.get(id).size} commanders</p><p>One card ${esc(a)}, another ${esc(b)}.</p></li>`), ' data-what="themes"')}` })
 const SETUP = 'https://files.lotusweft.com/Lotusweft-Setup.exe'
 page('/download', { title: 'Download Lotusweft for Windows, iPhone and Android', about: 'Get the Lotusweft Commander deck builder as a Windows program, or put it on your phone. Works without internet.',
   body: `<h1>Get Lotusweft</h1><p>It works without internet. Or just <a href="/#start">use it in your browser</a>.</p>

@@ -81,7 +81,7 @@ h2::after { content: ''; display: inline-block; width: .62em; height: .62em; mar
 @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) { h2::after { animation: pop linear both; animation-timeline: view(); animation-range: entry 20% cover 30%; } } }
 .lost { width: 110px; float: right; margin: 0 8% 20px 20px; overflow: visible; }
 
-/* The commander gallery. */
+/* The picture galleries: commanders, precons, themes. */
 .finder { display: flex; flex-wrap: wrap; gap: 12px 14px; align-items: center; margin: 18px 0 6px; } .finder[hidden] { display: none; }
 .finder :is(input[type=search], select) { font: inherit; color: var(--ink); background: var(--strip); border: 2px solid var(--edge); border-radius: 99px; min-height: 46px; padding: 0 18px; } .finder input[type=search] { flex: 1 1 230px; min-width: 0; } .finder select { flex: 0 1 auto; max-width: 100%; }
 .planets { display: flex; gap: 6px; border: 0; margin: 0; padding: 0; flex-basis: 100%; } .planets legend { position: absolute; clip-path: inset(50%); }
@@ -97,4 +97,10 @@ h2::after { content: ''; display: inline-block; width: .62em; height: .62em; mar
 .gallery .pips { display: flex; align-items: center; gap: 4px; margin-top: 7px; } .pips i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset -2px -2px 0 #0002, 0 0 0 1px #0003; } .pips span { margin-left: 5px; font-size: .88rem; }
 .acts.more { justify-content: center; margin: 34px 0; } .acts.more[hidden] { display: none; } button.button { font: inherit; font-weight: 600; border: 0; cursor: pointer; } button.button.second { border: 1px solid var(--edge); }
 .luck.go { animation: luck .4s cubic-bezier(.5, -.6, .8, .4) forwards; } @keyframes luck { to { translate: 60px -90px; rotate: 20deg; scale: .5; opacity: 0; } }
-@media (max-width: 640px) { .planets { justify-content: space-between; } .planets span { width: 36px; height: 36px; } .planets span::after { inset: 9px -10px; } .finder select { flex: 1 1 0; width: 0; min-width: 0; padding: 0 12px; } .finder .luck { flex: 1 1 100%; justify-content: center; } }
+/* Several whole cards in one tile, side by side. */
+.fan { display: flex; align-items: center; gap: 6px; } .fan img { flex: 1 1 0; min-width: 0; }
+.gallery[data-what="precons"] .fan { aspect-ratio: 488 / 680; align-items: flex-end; }
+.gallery[data-what="themes"] { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.gallery[data-what="themes"] .fan { padding: 12px 14px 0; } .gallery[data-what="themes"] .fan img { transform-origin: 50% 100%; } .gallery[data-what="themes"] .fan img:first-child { rotate: -5deg; } .gallery[data-what="themes"] .fan img:last-child { rotate: 5deg; }
+@media (prefers-reduced-motion: reduce) { .gallery img { transition: none; } }
+@media (max-width: 640px) { .finder input[type=search] { flex-basis: 100%; } .planets { justify-content: space-between; } .planets span { width: 36px; height: 36px; } .planets span::after { inset: 9px -10px; } .finder select { flex: 1 1 0; width: 0; min-width: 0; padding: 0 12px; } .finder .luck { flex: 1 1 100%; justify-content: center; } }
