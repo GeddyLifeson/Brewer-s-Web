@@ -63,7 +63,8 @@ footer { margin-top: 56px; border-top: 1px solid var(--edge); padding-top: 16px;
 footer p { max-width: 90ch; flex-basis: 100%; margin: 0; }
 
 /* The sky runs to both edges of the window, with three racing stripes under it. */
-header { position: relative; background: var(--sky); padding: max(10px, env(safe-area-inset-top)) 0 12px; margin-bottom: 40px; box-shadow: 0 0 0 100vmax var(--sky); clip-path: inset(0 -100vmax -18px); }
+header { position: relative; isolation: isolate; padding: max(10px, env(safe-area-inset-top)) 0 12px; margin-bottom: 40px; }
+header::before { content: ''; position: absolute; z-index: -1; inset: 0 auto 0 50%; width: 100vw; translate: -50%; background: var(--sky); }
 header::after { content: ''; position: absolute; left: 50%; top: 100%; width: 100vw; height: 18px; translate: -50%; background: linear-gradient(#ff7a38 6px, #ffc23d 6px 12px, #3cc0b2 12px); }
 header img { width: 44px; border-radius: 0; }
 header nav a { color: #fff3d9; } header nav a:hover { color: #ffc23d; text-decoration: none; } header :focus-visible { outline-color: #ffc23d; }

@@ -78,8 +78,8 @@ export function Play({ deck, a }: { deck: Deck; a: Analysis }) {
   }
   return (
     <div className="play">
-      <h2>Take it for a spin</h2>
-      <p>Play this deck with the full rules, against computer players.</p>
+      <h2>Playtest this deck</h2>
+      <p>Choose who you play against, then deal. You play a real game with the full rules. To only see results, let the bots test it further down.</p>
       {said && <p className="note" role="alert">The last game could not start: {said}</p>}
       {left && <p className="note">Your last game is still on the table. <button onClick={() => (sound('start'), location.assign(room + left))}>Back to the game</button></p>}
       <ul className="foes">

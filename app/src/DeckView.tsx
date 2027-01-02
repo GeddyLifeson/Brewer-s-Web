@@ -25,11 +25,11 @@ import type { Analysis, Combo, Deck } from './types'
 import { Web } from './Web'
 
 export type Tab = 'web' | 'cards' | 'ideas' | 'search' | 'cuts' | 'combos' | 'numbers' | 'hands' | 'play' | 'lab' | 'share'
-const NAMES: Record<Tab, string> = { web: 'Web', cards: 'Cards', ideas: 'Ideas', search: 'Search', cuts: 'Cuts', combos: 'Combos', numbers: 'Numbers', hands: 'Hands', play: 'Play', lab: 'Lab', share: 'Share' }
+const NAMES: Record<Tab, string> = { web: 'Web', cards: 'Cards', ideas: 'Ideas', search: 'Search', cuts: 'Cuts', combos: 'Combos', numbers: 'Numbers', hands: 'Hands', play: 'Playtest', lab: 'Lab', share: 'Share' }
 const SIDE: Tab[] = ['ideas', 'search', 'cuts']
 const MAIN: Tab[] = ['web', 'combos', 'numbers', 'hands', 'play', 'lab', 'share']
-const BAR: Tab[] = ['web', 'cards', 'ideas', 'search', 'numbers']
-const MORE: [Tab, string][] = [['combos', 'Known combos and their steps'], ['cuts', 'What could go'], ['hands', 'Practise opening hands'], ['play', 'Play against the computer'], ['lab', 'Test and hunt combos'], ['share', 'Links, lists and versions']]
+const BAR: Tab[] = ['web', 'cards', 'ideas', 'search', 'play']
+const MORE: [Tab, string][] = [['combos', 'Known combos and their steps'], ['cuts', 'What could go'], ['numbers', 'Curve, lands and odds'], ['hands', 'Practise opening hands'], ['lab', 'Test and hunt combos'], ['share', 'Links, lists and versions']]
 const typing = (e: KeyboardEvent) => /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName)
 
 function useWide() {
@@ -196,6 +196,7 @@ export function DeckView({ deck }: { deck: Deck }) {
         )}
         {guest ? <button className="main" onClick={() => (openDeck({ ...deck }), toast('It is yours now, saved with your decks'))}>Make it mine</button> : <button className="plain" disabled={!canUndo()} onClick={undo}>Undo</button>}
         {!guest && (wide || canRedo()) && <button className="plain" disabled={!canRedo()} onClick={redo}>Redo</button>}
+        {wide && !guest && deck.commanders.length > 0 && <button className="try" title="Play this deck against the computer" onClick={() => setMain('play')}>Playtest</button>}
         {(wide || program) && <button className="plain" onClick={() => setSettings(true)}>Settings</button>}
       </header>
       {guest && <p className="note">This deck opened from a link. Nothing is saved until you make it yours. <button className="link" onClick={() => (localStorage.setItem('place:' + deck.id, 'play,ideas'), setMain('play'), openDeck({ ...deck }), toast('It is yours now, saved with your decks'))}>Play this deck</button></p>}
@@ -207,7 +208,7 @@ export function DeckView({ deck }: { deck: Deck }) {
           <aside className="left" data-drop="deck" data-tour="cards">{show('cards')}</aside>
           <Edge side="left" width={widths[0]} set={w => setWidths(x => [w, x[1]])} />
           <main>
-            <nav className="tabs">{mainTabs.map(t => <button key={t} data-tour={t === 'numbers' ? 'numbers' : t === 'combos' ? 'more' : undefined} aria-current={now === t ? 'page' : undefined} onClick={() => setMain(t)}>{NAMES[t]}</button>)}</nav>
+            <nav className="tabs">{mainTabs.map(t => <button key={t} data-tour={t === 'numbers' ? 'numbers' : t === 'play' ? 'play' : t === 'combos' ? 'more' : undefined} aria-current={now === t ? 'page' : undefined} onClick={() => setMain(t)}>{NAMES[t]}</button>)}</nav>
             <div className={'pane p-' + now}>{show(now)}</div>
           </main>
           {!guest && <><Edge side="right" width={widths[1]} set={w => setWidths(x => [x[0], w])} />
@@ -220,10 +221,10 @@ export function DeckView({ deck }: { deck: Deck }) {
         <>
           <main className={'pane p-' + main}>{show(main)}</main>
           <nav className="bar">
-            {BAR.filter(t => !guest || (t !== 'ideas' && t !== 'search')).map(t => <button key={t} data-tour={t === 'web' ? undefined : t} aria-current={main === t ? 'page' : undefined} onClick={() => setMain(t)}>{NAMES[t]}</button>)}
+            {BAR.filter(t => !guest || (t !== 'ideas' && t !== 'search' && t !== 'play')).map(t => <button key={t} data-tour={t === 'web' ? undefined : t} aria-current={main === t ? 'page' : undefined} onClick={() => setMain(t)}>{NAMES[t]}</button>)}
             <button data-tour="more" aria-current={!BAR.includes(main) ? 'page' : undefined} onClick={() => setMore(true)}>{BAR.includes(main) ? 'More' : NAMES[main]}</button>
           </nav>
-          {more && <Sheet title="More" close={() => setMore(false)}><div className="ways">{MORE.filter(([t]) => !guest || t === 'combos' || t === 'hands' || t === 'share').map(([t, n]) => <button key={t} onClick={() => (setMain(t), setMore(false))}><strong>{NAMES[t]}</strong><span>{n}</span></button>)}</div></Sheet>}
+          {more && <Sheet title="More" close={() => setMore(false)}><div className="ways">{MORE.filter(([t]) => !guest || t === 'numbers' || t === 'combos' || t === 'hands' || t === 'share').map(([t, n]) => <button key={t} onClick={() => (setMain(t), setMore(false))}><strong>{NAMES[t]}</strong><span>{n}</span></button>)}</div></Sheet>}
         </>
       )}
       {!guest && <Tour />}

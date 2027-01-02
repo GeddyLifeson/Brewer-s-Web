@@ -212,3 +212,12 @@ body[data-picking] button[data-state-marker-id] { pointer-events: none; }
 }
 /* Decline and Confirm side by side are wider than a phone. */
 @media (max-width: 640px) { .flex:not(.flex-col):has(> div > [data-choice-confirm]):has(> div + div > [data-choice-confirm]) { flex-direction: column-reverse; } }
+
+/* Piles say what they are. */
+[data-graveyard-pile]::before, [data-exile-pile]::before { position: absolute; z-index: 12; bottom: calc(100% + 4px); left: 0; font: 650 11px/1 'Commissioner Variable', sans-serif; color: #fff3d9; white-space: nowrap; text-shadow: 0 1px 3px #12303a, 0 0 2px #12303a; }
+[data-graveyard-pile]::before { content: 'Graveyard'; } [data-exile-pile]::before { content: 'Exile'; }
+/* The two round buttons by the turn bar say what they do. */
+[data-testid=bar-mode-chip], [data-testid=bar-manual] { width: 64px !important; }
+[data-testid=bar-mode-chip] > span[aria-hidden], [data-testid=bar-manual] > span[aria-hidden] { left: 2px !important; right: 2px; width: auto !important; gap: 3px; font: 650 11px/1 'Commissioner Variable', sans-serif; }
+[data-testid=bar-mode-chip] > span[aria-hidden]::after { content: 'Stops'; } [data-testid=bar-manual] > span[aria-hidden]::after { content: 'Mana'; }
+@media (max-width: 640px) { [data-testid=bar-mode-chip] { width: 40px !important; } [data-testid=bar-manual] { width: 58px !important; } [data-testid=bar-mode-chip] > span[aria-hidden]::after { content: none; } }

@@ -5,11 +5,12 @@ const STEPS: [string, string, string][] = [
   ['web', 'This is your deck', touch ? 'Cards that work together are joined. Drag one to move it, tap it to light up its links, hold it for a menu.' : 'Cards that work together are joined. Drag one to move it, click it to light up its links, right-click it for a menu.'],
   ['ideas', 'Ideas that fit', touch ? 'Swipe right to add a card, left to pass, up for maybe. They get better as you choose.' : 'Add or pass with the buttons or the arrow keys, or drag a card straight into the web.'],
   ['cards', 'Your stacks', 'Cards sit in a stack for every job they do. Drag a card to another stack, or make a tag of your own.'],
-  ['numbers', 'How it plays', 'Bracket, speed, mana and ways to win, always up to date. Correct the plan if the guess is wrong.'],
+  ['numbers', 'How it plays', 'Bracket, speed, mana and ways to win, always up to date' + (touch ? ', under More' : '') + '. Correct the plan if the guess is wrong.'],
+  ['play', 'Playtest it', 'Play a real game with this deck against the computer, or let the bots play a stack of games for you.'],
   ['more', 'Combos and the lab', 'See known combos step by step, or let the lab hunt for new ones with the real rules.'],
 ]
 
-/** Five stops, once. Each points at the thing it is about. */
+/** Six stops, once. Each points at the thing it is about. */
 export function Tour() {
   const [at, setAt] = useState(() => (localStorage.getItem('toured') ? -1 : 0))
   const box = useRef<HTMLDivElement>(null)

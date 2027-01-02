@@ -100,6 +100,8 @@ function Keep() {
   useEffect(() => void (over && localStorage.removeItem('table-game')), [over])
   return null
 }
+const touch = matchMedia('(pointer: coarse)').matches
+const say = (detail: string) => dispatchEvent(new CustomEvent('lw-say', { detail }))
 /** One line about what just happened, for the things the table would otherwise do in silence. */
 function Say() {
   const [text, set] = useState('')
@@ -107,7 +109,13 @@ function Say() {
     let k = 0
     const on = (e: Event) => (set((e as CustomEvent<string>).detail), clearTimeout(k), (k = window.setTimeout(() => set(''), 3600)))
     addEventListener('lw-say', on)
-    return () => (removeEventListener('lw-say', on), clearTimeout(k))
+    // A button that is only a picture says what it just did, since a finger cannot hover over it.
+    const name = (e: MouseEvent) => {
+      const b = (e.target as Element).closest?.('button.phone-hit')
+      if (touch && b && !b.textContent?.replace(b.querySelector('[role=tooltip]')?.textContent ?? '', '').trim()) setTimeout(() => b.isConnected && b.getAttribute('aria-label') && say(b.getAttribute('aria-label')!), 80)
+    }
+    addEventListener('click', name)
+    return () => (removeEventListener('lw-say', on), removeEventListener('click', name), clearTimeout(k))
   }, [])
   return <div className="lw-say" role="status">{text && <p>{text}</p>}</div>
 }
@@ -149,6 +157,11 @@ async function begin() {
   if (localStorage.getItem('table-set') !== '1') {
     prefs.setState({ boardBackground: 'custom', customBackgroundUrl: new URL('board.svg', HERE).href, logPanelLastChoice: 'closed', battlefieldCardDisplay: 'full_card', musicMuted: true, musicVolume: 0, sfxVolume: 55, nativeEngineEnabled: false, telemetryEnabled: false, showFoilEffects: false, showCardPreviewFooter: false } as never)
     localStorage.setItem('table-set', '1')
+  }
+  // Cards were hard to read on a computer. Big once; a size picked later stays.
+  if (localStorage.getItem('table-big') !== '1') {
+    if (matchMedia('(min-width: 1000px) and (min-height: 700px)').matches && prefs.getState().cardSize === 'medium') prefs.setState({ cardSize: 'large' })
+    localStorage.setItem('table-big', '1')
   }
   prefs.setState({ sfxMuted: localStorage.getItem('sound') === 'off', telemetryEnabled: false, nativeEngineEnabled: false, dismissedSandboxToolsNudge: true, dismissedFlowHelpNudge: matchMedia("(max-width: 640px)").matches, dismissedReportCardNudge: true } as never)
   void ensurePreload()
