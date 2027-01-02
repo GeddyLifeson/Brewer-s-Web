@@ -122,13 +122,24 @@ export function DeckView({ deck }: { deck: Deck }) {
     void need(c.cards).then(l => toast(`New combo: ${l.map(x => x.n.split(' // ')[0]).join(' and ')}`, ['Show it', () => setMain('combos')]))
   }, [a])
 
+  // A card that lifts the deck past the bracket somebody aims for is worth saying, with a way back.
+  const level = useRef<{ rules: number; cards: number } | null>(null)
+  useEffect(() => {
+    if (!a) return
+    const was = level.current, cards = deck.cards.length
+    level.current = { rules: a.bracket.rules, cards }
+    if (!guest && was && cards === was.cards + 1 && a.bracket.rules > was.rules && a.bracket.rules > deck.goal) toast(`That makes it bracket ${a.bracket.rules}. You aim for ${deck.goal}`, ['Undo', undo])
+  }, [a])
+
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
       if (typing(e) || document.querySelector('dialog, .menu, .palette')) return
       const ctrl = e.ctrlKey || e.metaKey
       if (ctrl && e.key.toLowerCase() === 'z') e.shiftKey ? redo() : undo()
       else if (ctrl && e.key.toLowerCase() === 'y') redo()
+      else if (ctrl && e.key.toLowerCase() === 'k') setFinding({ start: '', mine: false })
       else if (ctrl || e.altKey) return
+      else if (e.key === '?') setSettings(true)
       else if (e.key === '/') {
         wide ? setSide('search') : setMain('search')
         setTimeout(() => document.querySelector<HTMLInputElement>('.search input')?.focus(), 50)
@@ -179,7 +190,7 @@ export function DeckView({ deck }: { deck: Deck }) {
         {a && (
           <p className="facts">
             <b className={a.size > 100 ? 'over' : ''}><Pulse v={a.size} />/100</b>{' '}
-            <button className="link" onClick={() => setMain('numbers')}>Bracket <Pulse v={a.bracket.rules} /></button>
+            <button className={a.bracket.rules > deck.goal ? 'link over' : 'link'} title={`You aim for bracket ${deck.goal}`} onClick={() => setMain('numbers')}>Bracket <Pulse v={a.bracket.rules} /></button>
             {wide && a.size >= 60 && <> <span>score <Pulse v={a.score} good="up" /></span>{a.practice.win_turn && <> <span>wins turn <Pulse v={Math.round(a.practice.win_turn)} good="down" /></span></>}</>}
           </p>
         )}
@@ -187,9 +198,10 @@ export function DeckView({ deck }: { deck: Deck }) {
         {!guest && (wide || canRedo()) && <button className="plain" disabled={!canRedo()} onClick={redo}>Redo</button>}
         {(wide || program) && <button className="plain" onClick={() => setSettings(true)}>Settings</button>}
       </header>
-      {guest && <p className="note">You are looking at a shared deck. Nothing is saved until you make it yours.</p>}
+      {guest && <p className="note">You are looking at a shared deck. Nothing is saved until you make it yours. <button className="link" onClick={() => (localStorage.setItem('place:' + deck.id, 'play,ideas'), setMain('play'), openDeck({ ...deck }), toast('It is yours now, saved with your decks'))}>Play this deck</button></p>}
       {a?.problems.map(p => <Problem key={p.text} text={p.text} cards={p.cards} deck={deck} open={setSeen} />)}
       {deck.commanders.length === 0 && <p className="note">No commander yet, so ideas come from every colour. <button className="link" onClick={() => setBoss(true)}>Pick one</button></p>}
+      {!guest && deck.commanders.length > 0 && deck.cards.length === 0 && <p className="note">Next: add cards you like from <button className="link" onClick={() => (wide ? setSide('ideas') : setMain('ideas'))}>Ideas</button>. Nothing goes in until you say so.</p>}
       {wide ? (
         <div className="columns">
           <aside className="left" data-drop="deck" data-tour="cards">{show('cards')}</aside>

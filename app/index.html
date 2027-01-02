@@ -10,7 +10,7 @@
     <script>
       // Decided before anything is drawn, so nobody sees a flash of the wrong screen.
       // The name at the top of our other pages leads to the front page; "Deck builder" and Back lead to the open deck.
-      if (!window.program && !location.hash && document.referrer.startsWith(location.origin + '/') && performance.getEntriesByType('navigation')[0]?.type === 'navigate') localStorage.removeItem('last')
+      if (!window.program && !location.hash && document.referrer.startsWith(location.origin + '/') && !document.referrer.includes('/play/') && performance.getEntriesByType('navigation')[0]?.type === 'navigate') localStorage.removeItem('last')
       document.documentElement.dataset.at = window.program ? 'program' : /^#d=/.test(location.hash) || localStorage.getItem('last') ? 'deck' : 'home'
       if (localStorage.getItem('still')) document.documentElement.dataset.still = ''
     </script>

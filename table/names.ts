@@ -6,5 +6,8 @@ export function seatName(player: number): string | undefined {
   if (order === undefined) {
     try { order = JSON.parse(localStorage.getItem('table') ?? 'null') as Order | null } catch { order = null }
   }
-  return order?.seats[player]?.commander[0]?.split(/,| \/\/ /)[0]
+  const name = order?.seats[player]?.commander[0]?.split(/,| \/\/ /)[0]
+  return name && player === 0 ? `${name} (you)` : name
 }
+/** "Your graveyard", "Ghave’s graveyard". */
+export const whose = (player: number, zone: string) => (player === 0 ? 'Your ' : seatName(player) ? `${seatName(player)}’s ` : '') + zone.toLowerCase()

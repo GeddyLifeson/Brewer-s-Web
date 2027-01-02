@@ -13,7 +13,7 @@ const HUES = [150, 250, 305, 30, 90]
 
 /** Where everything was, so coming back to the web does not shuffle it. */
 const remembered = new Map<string, Map<string, Spot>>()
-type View = { x: number; y: number; k: number }
+type View = { hand?: boolean; x: number; y: number; k: number }
 const viewOf = (id: string): View => JSON.parse(localStorage.getItem('view:' + id) ?? '{"x":0,"y":0,"k":0}')
 
 type Props = {
@@ -167,7 +167,15 @@ export function Web({ deck, a, away, setAway, open, full, setFull, find, fresh, 
     const k = Math.min(el.clientWidth / (x1 - x0 + 40), (el.clientHeight - room) / (y1 - y0 + 24), 2.4)
     return { k, x: -(x0 + x1) / 2, y: -(y0 + y1) / 2 + ((innerWidth < 1000 ? -1 : 1) * room) / 2 / k }
   }
-  const fit = () => ((aim.current = fitted()), wake())
+  // Until somebody moves the view by hand, it keeps the whole web in sight.
+  const follow = useRef(() => {})
+  follow.current = () => {
+    if (view.current.hand || !canvas.current?.clientWidth || hold.current) return
+    aim.current = fitted()
+    wake()
+  }
+  const fit = () => ((view.current.hand = false), (aim.current = fitted()), wake())
+  useEffect(() => follow.current(), [nodes])
 
   // ---- drawing ----
   const draw = useRef(() => {})
@@ -373,7 +381,7 @@ export function Web({ deck, a, away, setAway, open, full, setFull, find, fresh, 
     return () => void (on = false)
   }, [nodes])
   useEffect(() => {
-    const o = new ResizeObserver(() => draw.current())
+    const o = new ResizeObserver(() => (draw.current(), follow.current()))
     o.observe(canvas.current!)
     return () => o.disconnect()
   }, [])
@@ -402,6 +410,7 @@ export function Web({ deck, a, away, setAway, open, full, setFull, find, fresh, 
   const zoom = (by: number, x: number, y: number) => {
     const before = spot(x, y)
     const v = view.current
+    v.hand = true
     v.k = Math.min(6, Math.max(0.12, v.k * by))
     const after = spot(x, y)
     v.x += after.x - before.x
@@ -509,6 +518,7 @@ export function Web({ deck, a, away, setAway, open, full, setFull, find, fresh, 
     const s = spot(now.x, now.y)
     if (!h || moved.current < 6) return
     if (h.do === 'pan') {
+      view.current.hand = true
       v.x += (now.x - was.x) / v.k
       v.y += (now.y - was.y) / v.k
       glide.current = { vx: (now.x - was.x) * 0.6 + glide.current.vx * 0.4, vy: (now.y - was.y) * 0.6 + glide.current.vy * 0.4 }
@@ -724,7 +734,7 @@ export function Web({ deck, a, away, setAway, open, full, setFull, find, fresh, 
             {reasons.length === 0 && mine.length === 0 && <p>This card stands alone. Open it to find cards that connect it.</p>}
             {reasons.slice(0, 6).map(([label, r]) => <p key={label} className={'k-' + r.kind}><i aria-hidden="true" />{label}: <Names list={[...r.cards]} most={4} open={i => web.show?.(i)} /></p>)}
           </>
-        ) : a.loners.length > 0 && combos.length === 0 ? (
+        ) : a.loners.length > 0 && combos.length === 0 && deck.cards.length > 0 ? (
           <p>{a.loners.length} {a.loners.length === 1 ? 'card stands' : 'cards stand'} alone: <Names list={a.loners} most={5} open={i => web.show?.(i)} /></p>
         ) : null}
         {weak.size > 0 && picked === null && <p>The glowing cards are the likeliest cuts.</p>}

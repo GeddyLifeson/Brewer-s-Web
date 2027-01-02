@@ -103,7 +103,7 @@ function Lands({ deck, a, open }: { deck: Deck; a: Analysis; open: (i: number) =
       <p>{m.lands} lands. About {m.target_lands} suits this curve. Three lands on turn 3: {inTen(m.three_by_three)} games. Four on turn 4: {inTen(m.four_by_four)}.</p>
       {m.lands < m.target_lands - 2 && <p className="warn">That is low for this curve. With {m.target_lands} lands these odds go up.</p>}
       <table>
-        <thead><tr><th>Colour</th><th>Wanted</th><th>Lands</th><th>Other</th><th>Enough</th></tr></thead>
+        <thead><tr><th>Colour</th><th>Wanted</th><th>Lands</th><th>Other</th><th>Aim for</th></tr></thead>
         <tbody>{COLORS.map((c, i) => m.wanted[i] > 0 && <tr key={c}><th scope="row">{c}</th><td>{m.wanted[i]}</td><td>{m.land_sources[i]}</td><td>{m.other_sources[i]}</td><td>{m.target_sources[i]}</td></tr>)}</tbody>
       </table>
       {m.hard.length > 0 && <h3>Hard to cast on time</h3>}
@@ -125,8 +125,8 @@ function Jobs({ deck, a }: { deck: Deck; a: Analysis }) {
   return (
     <section className="part">
       <h2>Jobs</h2>
-      <p>The line marks how many this deck wants. Change any number.</p>
-      <ul className="bars">
+      <p>Each bar fills up to the line, which marks how many this deck wants. Change any number.</p>
+      <ul className="bars jobs">
         {a.roles.map(r => {
           const top = Math.max(r.have, r.target, 1) * 1.15
           return (

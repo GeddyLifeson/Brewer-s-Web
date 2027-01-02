@@ -1,10 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ask, useAsk, useStatus } from './engine'
 import { QUESTIONS, START, type Answer } from './interview'
 import { Lotus, Name, Picture, Sheet, toast } from './pieces'
 import { AccountButton } from './Account'
 import { on, run } from './commands'
+import { calm } from './feel'
 import { program } from './program'
 import income from '../../pages/income.json'
 import { blank, fromLink, openDeck, removeDeck, size, useStore } from './store'
@@ -115,7 +116,8 @@ function DeckTile({ d }: { d: Deck }) {
       {boss !== undefined ? <Picture i={boss} onClick={() => openDeck(d)} /> : <button className="card" onClick={() => openDeck(d)}><span className="words">Empty deck</span></button>}
       <button className="link" onClick={() => openDeck(d)}>{d.name || (boss !== undefined ? <Name i={boss} /> : 'New deck')}</button>
       <small>{size(d)} cards</small>
-      <button className="plain" onClick={() => confirm(`Delete ${d.name || 'this deck'}? This cannot be undone.`) && removeDeck(d)}>Delete</button>
+      <button className="plain" onClick={() => openDeck({ ...d, id: blank().id, name: `${d.name || c?.n.split(/,| \/\/ /)[0] || 'Deck'} copy`, changed: Date.now() })}>Copy</button>
+      <button className="plain" onClick={async () => { const back = await removeDeck(d); toast('Deck deleted', ['Undo', back]) }}>Delete</button>
     </div>
   )
 }
@@ -134,14 +136,23 @@ function Starter({ kind, close }: { kind: Start; close: () => void }) {
   )
 }
 
-export function PickCard({ only, pick, hint, within }: { only?: string; pick: (c: number) => void; hint: string; within?: number }) {
+/** On a touch screen a tap first shows the card big enough to read, with a button to take it. */
+function useLook(pick: (c: number) => void, take: string): [(c: number) => void, ReactNode] {
+  const [at, setAt] = useState<number | null>(null)
+  const touch = matchMedia('(pointer: coarse)').matches
+  return [touch ? setAt : pick, at !== null && <Sheet title="A closer look" close={() => setAt(null)}><div className="look"><button className="main" onClick={() => pick(at)}>{take}</button><Picture i={at} big /></div></Sheet>]
+}
+
+export function PickCard({ only, pick, hint, within, take = 'Lead with this card' }: { take?: string; only?: string; pick: (c: number) => void; hint: string; within?: number }) {
   const [text, setText] = useState('')
   const { out } = useAsk<Found>('search', { text: `${text} ${only ?? ''}`.trim(), within, sort: text ? 'best' : 'staples', take: 48 })
+  const [tap, look] = useLook(pick, take)
   return (
     <>
+      {look}
       <input type="search" autoFocus placeholder={hint} aria-label={hint} value={text} onChange={e => setText(e.target.value)} />
       {out && out.cards.length === 0 && <p className="empty">Nothing found. Try fewer words.</p>}
-      <div className="grid">{out?.cards.map(c => <Picture key={c} i={c} onClick={() => pick(c)} />)}</div>
+      <div className="grid">{out?.cards.map(c => <Picture key={c} i={c} onClick={() => tap(c)} />)}</div>
     </>
   )
 }
@@ -149,12 +160,14 @@ export function PickCard({ only, pick, hint, within }: { only?: string; pick: (c
 /** Commanders with the reason each one fits. */
 export function Bosses({ wish, extra }: { wish: object; extra?: Partial<Deck> }) {
   const { out } = useAsk<[number, number, string[]][]>('commanders', { take: 30, ...wish })
+  const [tap, look] = useLook(c => newDeck({ commanders: [c], ...extra }), 'Lead with this card')
   if (out && out.length === 0) return <p className="empty">No commander fits all of that. Take something away.</p>
   return (
     <div className="bosses">
+      {look}
       {out?.map(([c, , why]) => (
         <div key={c}>
-          <Picture i={c} onClick={() => newDeck({ commanders: [c], ...extra })} />
+          <Picture i={c} onClick={() => tap(c)} />
           <p>{[...new Set(why)].slice(0, 3).join('. ')}</p>
         </div>
       ))}
@@ -164,7 +177,7 @@ export function Bosses({ wish, extra }: { wish: object; extra?: Partial<Deck> })
 
 function Pet() {
   const [card, setCard] = useState<number | null>(null)
-  if (card === null) return <PickCard pick={setCard} hint="Card name, or what it does" />
+  if (card === null) return <PickCard pick={setCard} take="Build around this card" hint="Card name, or what it does" />
   return (
     <>
       <p>Commanders that want <b><Name i={card} /></b>. <button className="link" onClick={() => setCard(null)}>Pick another card</button></p>
@@ -182,6 +195,9 @@ function Theme() {
   const [colors, setColors] = useState<number | null>(null)
   const [kind, setKind] = useState('')
   const flip = (k: string) => setPlan(p => (p[k] ? Object.fromEntries(Object.entries(p).filter(x => x[0] !== k)) : { ...p, [k]: 1 }))
+  const found = useRef<HTMLHeadingElement>(null), some = Object.keys(plan).length > 0
+  // The commanders start below all those themes, so the first choice brings them into view.
+  useEffect(() => void (some && found.current?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' })), [some])
   const kinds = out?.kinds.filter(k => !plan[k] && kind && k.toLowerCase().startsWith(kind.trim().toLowerCase())).slice(0, 8) ?? []
   return (
     <>
@@ -192,7 +208,8 @@ function Theme() {
       <input type="search" placeholder="Creature type, such as squirrel" aria-label="Creature type" value={kind} onChange={e => setKind(e.target.value)} />
       {kinds.length > 0 && <div className="chips">{kinds.map(k => <button key={k} onClick={() => (flip(k), setKind(''))}>{k}</button>)}</div>}
       <Colors value={colors} set={setColors} />
-      {Object.keys(plan).length > 0 && <Bosses wish={{ plan, colors }} extra={{ plan: {} }} />}
+      {some && <div className="found"><h3 ref={found}>Commanders for {Object.keys(plan).map(k => out?.engines.find(e => e[0] === k)?.[1] ?? k).join(' and ').toLowerCase()}</h3>
+      <Bosses wish={{ plan, colors }} extra={{ plan: {} }} /></div>}
     </>
   )
 }
@@ -261,8 +278,8 @@ function Paste() {
       const c = fix[k]
       if (c != null && !cards.some(x => x[0] === c)) cards.push([c, p.count])
     })
-    newDeck({ name: 'Imported deck', commanders: r.commanders, cards, maybe: r.maybe.map(m => m[0]) })
-    toast(`Loaded ${cards.reduce((n, c) => n + c[1], 0) + r.commanders.length} cards`)
+    newDeck({ commanders: r.commanders, cards, maybe: r.maybe.map(m => m[0]) })
+    toast(`Loaded ${cards.reduce((n, c) => n + c[1], 0) + r.commanders.length} cards${r.maybe.length ? `, and ${r.maybe.length} set aside as maybes` : ''}`)
   }
   if (got && (got.problems.length > 0 || got.cards.length + got.commanders.length === 0)) {
     if (got.cards.length + got.commanders.length + got.problems.length === 0) return <p className="empty">There are no cards in that text. <button className="link" onClick={() => setGot(null)}>Try again</button></p>

@@ -88,6 +88,13 @@ function Tip() {
     </div>
   )
 }
+/** Remembers the game, so the deck builder can offer the way back to one that was left. */
+function Keep() {
+  const over = useGameStore(s => s.gameState?.waiting_for?.type === 'GameOver')
+  useEffect(() => localStorage.setItem('table-game', location.hash), [])
+  useEffect(() => void (over && localStorage.removeItem('table-game')), [over])
+  return null
+}
 function Leave() {
   const { state } = useLocation()
   useEffect(() => {
@@ -107,7 +114,7 @@ async function begin() {
     prefs.setState({ boardBackground: 'custom', customBackgroundUrl: new URL('board.svg', HERE).href, logPanelLastChoice: 'closed', battlefieldCardDisplay: 'full_card', musicMuted: true, musicVolume: 0, sfxVolume: 55, nativeEngineEnabled: false, telemetryEnabled: false, showFoilEffects: false, showCardPreviewFooter: false } as never)
     localStorage.setItem('table-set', '1')
   }
-  prefs.setState({ sfxMuted: localStorage.getItem('sound') === 'off', telemetryEnabled: false, nativeEngineEnabled: false } as never)
+  prefs.setState({ sfxMuted: localStorage.getItem('sound') === 'off', telemetryEnabled: false, nativeEngineEnabled: false, dismissedSandboxToolsNudge: true, dismissedReportCardNudge: true } as never)
   void ensurePreload()
   createRoot(document.getElementById('root')!).render(
     <HashRouter>
@@ -117,7 +124,7 @@ async function begin() {
             <CardFoilClockProvider>
               <Routes>
                 <Route path="/" element={<Start />} />
-                <Route path="/game/:id" element={<><GamePage /><Tip /></>} />
+                <Route path="/game/:id" element={<><GamePage /><Tip /><Keep /></>} />
                 <Route path="*" element={<Leave />} />
               </Routes>
             </CardFoilClockProvider>

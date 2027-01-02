@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ask, useAsk, useCard, useStatus } from './engine'
 import { Lotus, Name, Names, Mana, Picture, Sheet, WhyLine, toast } from './pieces'
-import { add, change, count, cut, has, maybe, own, pass, plain, setCommander, setCount, undo, useStore } from './store'
+import { add, change, count, cut, has, maybe, own, pairs, pass, plain, setCommander, setCount, undo, useStore } from './store'
 import { mask } from './theme'
 import type { About, Analysis, Combo, Deck, Idea } from './types'
 import { newDeck } from './Home'
@@ -11,6 +11,7 @@ export const like = { now: -1 }
 export function CardSheet({ i, deck, a, open, close, lab }: { i: number; deck: Deck; a?: Analysis; open: (i: number) => void; close: () => void; lab: (cards: number[]) => void }) {
   const c = useCard(i)
   const { owned } = useStore()
+  const leads = useCard(deck.commanders[0] ?? -1)
   const { out: about } = useAsk<About>('about', i)
   const [back, setBack] = useState(false)
   const [whole, setWhole] = useState(false)
@@ -29,12 +30,13 @@ export function CardSheet({ i, deck, a, open, close, lab }: { i: number; deck: D
           {c.ib && <button onClick={() => setBack(!back)}>Turn it over</button>}
         </div>
         <div>
+          {(c.ban || (a && deck.commanders.length > 0 && !!(mask(c.c) & ~a.identity))) && <p className="warn">{c.ban ? 'Banned in Commander.' : 'Outside your commander’s colours.'}</p>}
           <div className="acts">
             {inDeck ? <button onClick={() => (cut(i), toast(`${c.n} is out`, ['Undo', undo]))}>Cut it</button> : <button className="main" onClick={() => (add(i), toast(`${c.n} is in`, ['Undo', undo]))}>Add to the deck</button>}
             {!inDeck && <button onClick={() => (maybe(i), toast(`${c.n} is a maybe`, ['Undo', undo]))}>Maybe</button>}
             {!inDeck && <button onClick={() => (pass(i), close())}>Pass</button>}
             {c.boss && !deck.commanders.includes(i) && <button onClick={() => setCommander(i)}>Make it the commander</button>}
-            {c.boss && deck.commanders.length === 1 && !deck.commanders.includes(i) && /partner|background|companion|friends forever/i.test(c.x + c.y) && <button onClick={() => setCommander(i, true)}>Add as second commander</button>}
+            {deck.commanders.length === 1 && pairs(leads, c) && <button onClick={() => setCommander(i, true)}>Add as second commander</button>}
             {(/^Basic/.test(c.y) || count(deck, i) > 1 || /any number of cards named|up to (seven|nine) cards/.test(c.x)) && <label>Copies <input type="number" min={0} max={99} value={count(deck, i)} onChange={e => setCount(i, Number(e.target.value))} /></label>}
             <button aria-pressed={owned.has(c.id)} onClick={() => own(c.id, !owned.has(c.id))}>{owned.has(c.id) ? 'You own this' : 'I own this'}</button>
             <button onClick={() => lab([i])}>Hunt combos with it</button>

@@ -92,7 +92,7 @@ export function Lab({ deck, a, first, open }: { deck: Deck; a: Analysis; first: 
         {deck.commanders.length > 0 && <button disabled={state.busy} onClick={() => hunt(true, [])}>Hunt in every card in my colours</button>}
         {state.busy && <button onClick={stop}>Stop</button>}
       </div>
-      <p role="status" className="wait">{state.busy && <Lotus />}<span>{state.say}{results.length > 1 && ` ${tried.length} of ${results.length} pairs tried, ${good.length} worth a look.`}</span></p>
+      <p role="status" className="wait">{state.busy && <Lotus />}<span>{state.say}{results.length > 1 && ` ${tried.length} of ${results.length} tested, ${good.length} worth a look.`}</span></p>
       {alone?.out && <One r={alone} breakIt={() => breakIt(alone.cards)} busy={state.busy} />}
       {results.length > 1 && good.map(r => <One key={r.cards.join()} r={r} breakIt={() => breakIt(r.cards)} busy={state.busy} />)}
       {results.length > 1 && !state.busy && tried.length > 0 && good.length === 0 && <p>None of these pairs looped. That does not prove they never do.</p>}
@@ -120,10 +120,11 @@ function One({ r, breakIt, busy }: { r: Result; breakIt: () => void; busy: boole
   }
   return (
     <article className="combo">
-      <h3 className={'v-' + o.verdict}>{ruled !== undefined ? (ruled ? 'You ruled: works' : 'You ruled: does not work') : SAYS[o.verdict]}{r.known && ', and already known'}</h3>
+      <h3 className={'v-' + o.verdict}>{ruled !== undefined ? (ruled ? 'You ruled: works' : 'You ruled: does not work') : r.known && o.verdict === 'not_found' ? 'A known combo the lab could not replay' : <>{SAYS[o.verdict]}{r.known && ', and already known'}</>}</h3>
       <p><Names list={r.cards} most={8} />{o.gains.length > 0 && <>. {o.gains.join(', ')}</>}{o.win && `. ${o.win}`}.</p>
       {o.verdict === 'proven' && <p>The lab played it, then repeated it three more times. Starting point: {o.setup.toLowerCase()}.</p>}
-      {o.verdict === 'not_found' && <p>{o.tried.toLocaleString()} moves tried without finding a loop. This is not a “no”: the lab misses combos that need long set-ups or other cards.</p>}
+      {o.verdict === 'not_found' && r.known && <p>Commander Spellbook lists it as working. The lab tried {o.tried.toLocaleString()} moves and did not find the loop by itself.</p>}
+      {o.verdict === 'not_found' && !r.known && <p>{o.tried.toLocaleString()} moves tried without finding a loop. This is not a “no”: the lab misses combos that need long set-ups or other cards.</p>}
       {o.verdict === 'unsupported' && <p>The rules engine does not know {o.problem_cards.join(', ')} yet.</p>}
       {o.verdict === 'possible' && <p>It repeated once and then something changed. You decide; the lab remembers.</p>}
       {words.length > 0 && <details open={o.verdict === 'proven'}><summary>Steps</summary><ol>{words.map((w, k) => <li key={k}>{w}</li>)}</ol></details>}

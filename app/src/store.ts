@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { ask, need, status } from './engine'
 import { program, SITE } from './program'
-import type { Deck, Proven } from './types'
+import type { Card, Deck, Proven } from './types'
 
 // ---- a very small store on the device ----
 const open = new Promise<IDBDatabase>((yes, no) => {
@@ -180,6 +180,13 @@ export async function emptyDevice() {
   tell()
 }
 
+/** Other tabs with the site open hear about every saved deck, so an old copy never overwrites a newer one. */
+const tabs = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('decks')
+if (tabs) tabs.onmessage = async ({ data: { id, changed } }: MessageEvent<{ id: string; changed: number }>) => {
+  if (!store.loaded) return
+  const s = await db<Saved | undefined>('decks', 'readonly', o => o.get(id))
+  await take('deck/' + id, s ?? null, s?.changed ?? changed)
+}
 const saving = new Map<string, number>()
 function save(d: Deck) {
   clearTimeout(saving.get(d.id))
@@ -190,6 +197,7 @@ async function write(d: Deck) {
   saving.delete(d.id)
   const s = await pack(d)
   await put('decks', d.id, s)
+  tabs?.postMessage({ id: d.id, changed: d.changed })
   // A quiet copy every ten minutes of work, twenty at most.
   const key = `${d.id}/${Math.floor(d.changed / 600000)}`
   await put('backups', key, s)
@@ -261,15 +269,26 @@ export function visit(d: Deck) {
   store.guest = true
   tell()
 }
+/** Takes a deck away, and hands back a way to bring it and its older versions back. */
 export async function removeDeck(d: Deck) {
   clearTimeout(saving.get(d.id))
   saving.delete(d.id)
   await db('decks', 'readwrite', o => o.delete(d.id))
   const named = (await db<string[]>('backups', 'readonly', o => o.getAllKeys())).filter(k => k.startsWith(`v/${d.id}/`))
+  const kept = await Promise.all(named.map(async k => [k, await db('backups', 'readonly', o => o.get(k))] as const))
   for (const k of named) await db('backups', 'readwrite', o => o.delete(k))
   store.decks = store.decks.filter(x => x.id !== d.id)
   tell()
+  tabs?.postMessage({ id: d.id, changed: later(d) })
   await markGone(['deck/' + d.id, ...named])
+  return async () => {
+    const back = { ...d, changed: later(d) }
+    store.decks = [back, ...store.decks.filter(x => x.id !== d.id)]
+    tell()
+    for (const [k, v] of kept) await put('backups', k, v)
+    await write(back)
+    await tellGone(['deck/' + d.id, ...named])
+  }
 }
 export async function backups(id: string): Promise<{ when: number; deck: () => Promise<Deck> }[]> {
   const list = (await Promise.all((await db<string[]>('backups', 'readonly', o => o.getAllKeys())).filter(k => k.startsWith(id)).map(k => db<Saved>('backups', 'readonly', o => o.get(k))))).sort((a, b) => b.changed - a.changed)
@@ -307,13 +326,26 @@ export const maybe = (c: number) => change(d => ({ maybe: [...without(d.maybe, c
 export const setCommander = (c: number, second = false) =>
   change(d => ({ commanders: second ? [...d.commanders.slice(0, 1), c] : [c], cards: d.cards.filter(x => x[0] !== c) }))
 
+/** Whether two commanders may lead together. */
+export function pairs(a?: Card, b?: Card): boolean {
+  if (!a || !b || a.i === b.i) return false
+  const has = (c: Card, r: RegExp) => r.exec([c.x, ...c.f.map(f => f.x)].join('\n'))
+  const plain = /(^|\n|, )partner\s*(\(|,|\n|$)/i, kind = /partner—([^\n(]+)/i, named = /partner with ([^\n(]+)/i
+  const one = (x: Card, y: Card) => !!has(x, /choose a background/i) && y.y.includes('Background') || !!has(x, /doctor.s companion/i) && /Time Lord Doctor/.test(y.y) || has(x, named)?.[1].trim() === y.n
+  const [ka, kb] = [has(a, kind)?.[1].trim(), has(b, kind)?.[1].trim()]
+  return !!(has(a, plain) && has(b, plain)) || !!(ka && ka === kb) || !!(has(a, /friends forever/i) && has(b, /friends forever/i)) || one(a, b) || one(b, a)
+}
+export const PAIRS = `(is:partner or t:background or t:doctor or o:"friends forever" or o:"doctor's companion" or o:"choose a background")`
+
 /** Moves a card between jobs or tags: out of one, into another. */
 export function retag(c: number, to: string, from?: string) {
   const [kind, id] = to.split(/:(.*)/)
   const [was, old] = (from ?? '').split(/:(.*)/)
   change(d => {
-    const roles = d.roles.filter(r => !(r[0] === c && ((kind === 'role' && r[1] === id) || (was === 'role' && r[1] === old))))
-    if (was === 'role' && old !== id) roles.push([c, old, false])
+    // A tag is the player's own note: it never takes a card out of its job.
+    const out = was === 'role' && old !== id && kind !== 'tag'
+    const roles = d.roles.filter(r => !(r[0] === c && ((kind === 'role' && r[1] === id) || (out && r[1] === old))))
+    if (out) roles.push([c, old, false])
     if (kind === 'role') roles.push([c, id, true])
     return {
       roles,
@@ -371,6 +403,8 @@ export async function link(d: Deck) {
   const name = new TextEncoder().encode(d.name.slice(0, 80))
   const out = [1, d.commanders.length, name.length, ...name]
   cards.forEach((c, k) => out.push(Math.min(list[k][1], 255), ...hex(c.id)))
+  // No copies of a card means it is a maybe.
+  ;(await need(d.maybe)).forEach(c => out.push(0, ...hex(c.id)))
   const text = btoa(String.fromCharCode(...out)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
   return (program ? SITE : new URL('./', location.href).href) + '#d=' + text
 }
@@ -390,7 +424,7 @@ export async function fromLink(hash: string): Promise<Deck | null> {
   const d = blank()
   d.name = new TextDecoder().decode(b.slice(3, at)) || 'Shared deck'
   found.forEach((c, k) => {
-    if (c !== null) k < b[1] ? d.commanders.push(c) : d.cards.push([c, counts[k]])
+    if (c !== null) k < b[1] ? d.commanders.push(c) : counts[k] ? d.cards.push([c, counts[k]]) : d.maybe.push(c)
   })
   return d
 }

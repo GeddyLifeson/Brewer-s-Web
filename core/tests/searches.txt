@@ -57,3 +57,7 @@ t:creature pow>=10 c:g = Ghalta, Primal Hunger
 lightning bolt = Lightning Bolt
 atraxa = Atraxa, Praetors' Voice
 something like a pillow fort = Propaganda; Ghostly Prison
+thras = Thrasios, Triton Hero
+meren of = Meren of Clan Nel Toth
+black lotus = Black Lotus
+sheol = Sheoldred, the Apocalypse

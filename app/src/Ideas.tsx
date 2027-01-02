@@ -165,7 +165,7 @@ function One({ i, open, full, swapWith, compact, first }: { i: Idea; open: (c: n
         <button className="main" onClick={() => act('add')}>Add</button>
         <button onClick={() => act('maybe')}>Maybe</button>
         <button onClick={() => act('pass')}>Pass</button>
-        {!compact && full && i.replaces !== null && <button onClick={swapWith}>Try the swap</button>}
+        {full && i.replaces !== null && <button onClick={swapWith}>{compact ? 'Swap' : 'Try the swap'}</button>}
       </div>
     </article>
   )

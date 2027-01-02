@@ -36,6 +36,7 @@ lowpower | Small creatures | is a small creature | t:creature pow<=2 mv<=3 | rew
 theft | Taking and giving | takes other players' things | otag:theft-creature or otag:theft-permanent or otag:threaten or otag:theft-cast | uses or sacrifices what you took | otag:synergy-theft or otag:free-sacrifice-outlet
 instantspeed | Playing on other turns | lets you act on other turns | otag:gives-flash or kw:flash | rewards acting on other turns | otag:off-turn-casting-matters
 facedown | Face-down cards | plays cards face down | otag:face-down-self or otag:face-down | rewards face-down cards | otag:synergy-face-down or otag:turn-face-up-trigger
+again | Using creatures again | is a small creature worth bringing back | t:creature mv<=5 (otag:martyr or otag:sacrifice-self or kw:evoke or o:"when this creature enters" or o:"when ~ enters" or o:"when this creature dies" or o:"when ~ dies") | brings creatures back again and again | (otag:repeatable-reanimate or otag:repeatable-regrowth or otag:gives-castable-from-graveyard) (otag:reanimate-creature or otag:regrowth-creature or otag:reanimate-permanent)
 x tokens | otag:token-doubler or otag:token-increaser
 x counters | otag:counter-doubler or otag:counter-increaser
 x blink | otag:trigger-doubler

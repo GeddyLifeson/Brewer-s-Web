@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import { buzz, sound } from './feel'
 import { like } from './CardSheet'
-import { useCard } from './engine'
+import { card, useCard } from './engine'
 import { toast } from './pieces'
-import { change, has, newTag, own, pass, retag, setCommander, store, undo } from './store'
+import { change, has, newTag, own, pairs, pass, retag, setCommander, store, undo } from './store'
 
 let now: { cards: number[]; x: number; y: number; from?: string } | null = null
 let render = () => {}
@@ -93,6 +93,7 @@ export function Menu({ open, lab, tags }: { open: (i: number) => void; lab: (car
           {from && /^(role|tag):/.test(from) && one !== null && <button onClick={act('Tag removed', () => retag(one, 'none:', from))}>Take out of this stack</button>}
           {inside && <button onClick={act(locked ? 'Unlocked' : 'Locked in place', () => change(d => ({ locks: locked ? d.locks.filter(k => !keys.includes(k)) : [...new Set([...d.locks, ...keys])] })))}>{locked ? 'Unlock in the web' : 'Lock in place'}</button>}
           {one !== null && first?.boss && !d.commanders.includes(one) && <button onClick={act(`${name} leads`, () => setCommander(one))}>Make it the commander</button>}
+          {one !== null && first && d.commanders.length === 1 && pairs(card(d.commanders[0]), first) && <button onClick={act(`${name} leads too`, () => setCommander(one, true))}>Add as second commander</button>}
           {one !== null && first && <button onClick={go(() => void own(first.id, !store.owned.has(first.id)))}>{store.owned.has(first.id) ? 'I don’t own this' : 'I own this'}</button>}
           {one !== null && <button onClick={go(() => ((like.now = one), open(one)))}>More like this</button>}
           <button onClick={go(() => lab(cards))}>{one !== null ? 'Hunt combos with it' : 'Test them in the lab'}</button>

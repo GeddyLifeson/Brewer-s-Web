@@ -255,6 +255,8 @@ pub fn ideas(d: &Data, m: &Model, co: Option<&Combos>, ask: &Ask) -> Vec<Idea> {
     let empty = deck.size() == 0;
     let rules: HashSet<&str> = ["Armageddon", "Ravages of War", "Obliterate", "Jokulhaups"].into();
     let mut list: Vec<(f32, u32)> = vec![];
+    let coloured = deck.identity(d) != 0;
+    let wastes = deck.all().any(|(c, _)| d.cards[c as usize].m.contains("{C}"));
     for i in 0..d.cards.len() as u32 {
         let (c, f) = (&d.cards[i as usize], &d.facts[i as usize]);
         if c.ban || f.basic || f.identity & !open != 0 || have.contains(&i) {
@@ -271,6 +273,10 @@ pub fn ideas(d: &Data, m: &Model, co: Option<&Combos>, ask: &Ask) -> Vec<Idea> {
             continue;
         }
         if kind.is_some_and(|k| !m.kind_of[i as usize].contains(&k) && !m.kind_wanted[i as usize].contains(&k)) {
+            continue;
+        }
+        // A cost in colourless mana needs lands built for it, so it only fits a deck already going there.
+        if c.m.contains("{C}") && coloured && !wastes {
             continue;
         }
         if ask.max_bracket.is_some_and(|b| b < 4 && (rules.contains(c.n.as_str()) || (c.gc && b < 3))) {
@@ -413,7 +419,10 @@ pub fn cuts(d: &Data, m: &Model, deck: &Deck, s: &Sense, combos: &[Found], mana:
             let mut worth = fit(m, s, deck, *c) + some(good.len() as f32) * 0.5;
             let in_combo = combos.iter().filter(|f| f.missing.is_empty() && f.needs.is_empty() && (f.cards.contains(c) || f.fills.contains(c))).count();
             worth += (in_combo as f32 * 0.5).min(1.5);
-            if good.len() <= 2 {
+            // Cards nearly every deck plays earn their place without links.
+            let loved = d.facts[*c as usize].popularity > 0.8;
+            worth += if loved { 0.6 } else { 0.0 };
+            if good.len() <= 2 && !loved {
                 reasons.push(Why { text: if good.is_empty() { "Works with nothing else here".into() } else { format!("Works with only {} other card{}", good.len(), if good.len() == 1 { "" } else { "s" }) }, cards: good.iter().copied().collect() });
             }
             let bits = role_bits(m, deck, *c);
@@ -810,6 +819,8 @@ pub fn mana_base(d: &Data, m: &Model, deck: &Deck) -> Vec<(u32, u32, String)> {
         }
         let tapped = (f.text.contains("enters tapped") || f.text.contains("onto the battlefield tapped")) && !f.text.contains("unless") && !f.text.contains("you may pay") && !f.text.contains("if you don't");
         let mut v = match (n, colors) {
+            // In one colour, a land that only makes any colour is a worse basic.
+            (_, 0..=1) if any => -2.5,
             (_, 0..=1) => 0.0,
             (0..=1, _) => -0.6,
             (k, _) => 0.5 + k as f32 * 0.25 + need * 0.8,
@@ -819,7 +830,7 @@ pub fn mana_base(d: &Data, m: &Model, deck: &Deck) -> Vec<(u32, u32, String)> {
         if f.text.contains("cumulative upkeep") || d.cards[i as usize].gc {
             v -= 0.8;
         }
-        let why = if n >= 2 { format!("Makes {n} of your colours{}", if tapped { ", enters tapped" } else { "" }) } else if fits > 0.5 { "Helps your plan".into() } else { "Useful land".into() };
+        let why = if n >= 2 { format!("Makes {n} of your colours{}", if tapped { ", enters tapped" } else { "" }) } else if fits > 0.5 { "Helps your plan".into() } else if f.popularity > 0.5 { "Does more than make mana, and many decks play it".into() } else { "Does more than make mana".into() };
         list.push((v, i, why));
     }
     list.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));

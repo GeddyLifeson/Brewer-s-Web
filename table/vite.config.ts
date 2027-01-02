@@ -13,7 +13,7 @@ const cards = createHash('sha256').update(readFileSync(path.join(out, 'cards.bin
 // Words that name phase's site or lead to its menus. phase is credited in the menu and in THIRD-PARTY.txt.
 const words: Plugin = {
   name: 'lotusweft-words', enforce: 'pre',
-  transform: (code, id) => (/locales\/en\/\w+\.json/.test(id) ? { code: code.replaceAll('phase.rs hit', 'The table hit').replaceAll('phase.rs lost', 'The table lost').replaceAll('phase.rs has been', 'The table has been').replaceAll('phase.rs is waiting', 'The table is waiting').replaceAll('version of phase.rs', 'version of the table').replaceAll('Phase skips are automatic. Use stops or Full Control when you want paper-style priority windows.', 'Steps where you have nothing to do are skipped for you. To stop at one anyway, pick it in the turn bar.').replaceAll('Learn Flow', 'Show me').replaceAll('(Player — ', '(').replaceAll('"{{name}} is under attack"', '"Under attack: {{name}}"').replace(/"(mainMenu|returnToMenu|backToMenu)": "[^"]*"/g, '"$1": "Back to the deck"'), map: null } : undefined),
+  transform: (code, id) => (/locales\/en\/\w+\.json/.test(id) ? { code: code.replaceAll('"Workspace Tool"', '"On the table"').replaceAll('or mulligan again for a fresh 7.', 'or mulligan again: you draw 7 and put some back.').replaceAll('phase.rs hit', 'The table hit').replaceAll('phase.rs lost', 'The table lost').replaceAll('phase.rs has been', 'The table has been').replaceAll('phase.rs is waiting', 'The table is waiting').replaceAll('version of phase.rs', 'version of the table').replaceAll('Phase skips are automatic. Use stops or Full Control when you want paper-style priority windows.', 'Steps where you have nothing to do are skipped for you. To stop at one anyway, pick it in the turn bar.').replaceAll('Learn Flow', 'Show me').replaceAll('(Player — ', '(').replaceAll('"{{name}} is under attack"', '"Under attack: {{name}}"').replace(/"(mainMenu|returnToMenu|backToMenu)": "[^"]*"/g, '"$1": "Back to the deck"'), map: null } : undefined),
 }
 // A problem seen here is ours to look at first, so reports come to us and not to phase.
 const reports: Plugin = {
@@ -25,7 +25,7 @@ const sure: Plugin = {
   name: 'lotusweft-sure', enforce: 'pre',
   transform(code, id) {
     if (!/components\/chrome\/GameMenu\.tsx/.test(id)) return
-    const asked = code.replace(/setOpen\(false\);\s*handleConcede\(\);/, "setOpen(false); if (window.confirm('Concede this game? You lose it, and it cannot be picked up again.')) handleConcede();")
+    const asked = code.replace(/setOpen\(false\);\s*handleConcede\(\);/, "setOpen(false); if (window.confirm('Concede this game? You lose it, and it cannot be picked up again.')) { localStorage.removeItem('table-game'); handleConcede(); }")
     if (asked === code) this.error('Concede is no longer where the table expects it')
     // Looking at the computer's hand and conjuring cards are phase's own testing tools. Here the game is fair.
     const fair = asked.replace('{showSandboxTools && onSandboxToolsClick && (', '{false && showSandboxTools && onSandboxToolsClick && (').replace('{isAiMode && (\n            <MenuButton\n              label={showAiHand', '{false && isAiMode && (\n            <MenuButton\n              label={showAiHand').replace('{onToggleDebugInteractionMode && (', '{false && onToggleDebugInteractionMode && (').replace('{onToggleDebugClickModeButtonVisible && (', '{false && onToggleDebugClickModeButtonVisible && (')
@@ -41,6 +41,25 @@ const named: Plugin = {
     const told = code.replace(/(data-segment="PlayerName"[\s\S]*?)\{segment\.value\.name\}/, '$1{seatName(segment.value.player_id) ?? segment.value.name}').replace(/(case "PlayerName":\s*return) segment\.value\.name/, '$1 seatName(segment.value.player_id) ?? segment.value.name')
     if (told === code) this.error('Player names are no longer where the log expects them')
     return { code: `import { seatName } from ${JSON.stringify(path.join(import.meta.dirname, 'names.ts'))}\n${told}`, map: null }
+  },
+}
+// Undo kept its last point after the turn had passed, so one press could rewind most of a round. It now reaches back
+// within the turn only, and a land can be taken back too. The graveyard says whose it is, and commander damage says what it is.
+const clear: Plugin = {
+  name: 'lotusweft-clear', enforce: 'pre',
+  transform(code, id) {
+    const here = JSON.stringify(path.join(import.meta.dirname, 'names.ts'))
+    const swaps: [RegExp, string, string, string?][] = [
+      [/constants\/game\.ts/, '"ActivateAbility",\n]);', '"ActivateAbility",\n  "PlayLand",\n]);'],
+      [/stores\/gameStore\.ts/, '&& checkpoint.scope === store.localPosition?.scope\n', '&& checkpoint.scope === store.localPosition?.scope\n    && ((checkpoint.state as any).state ?? checkpoint.state).turn_number === store.localPosition?.turnNumber\n'],
+      [/zone\/ZoneViewer\.tsx/, 'const zoneLabel = t(ZONE_TITLE_KEYS[zone]);', 'const zoneLabel = whose(playerId, t(ZONE_TITLE_KEYS[zone]));', `import { whose } from ${here}\n`],
+      [/board\/CommanderDamage\.tsx/, '      {entriesForVictim.map(', '      <span className="text-[9px] font-semibold leading-tight text-slate-200">Commander damage</span>\n      {entriesForVictim.map('],
+    ]
+    for (const [file, was, now, head = ''] of swaps) {
+      if (!file.test(id.split('?')[0])) continue
+      if (!code.includes(was)) this.error(`${file} has changed, so the table could not be made clearer there`)
+      return { code: head + code.replace(was, () => now), map: null }
+    }
   },
 }
 // The table has nothing that opens a replay file, so the end of a game does not offer to save one.
@@ -95,7 +114,7 @@ export default async (env: { mode: string; command: 'build' | 'serve' }) => {
   const drop = /pwa|workbox|compress|offline-shell|build-manifest/i
   return {
     ...c, base: './', root: import.meta.dirname, publicDir: false,
-    plugins: [first, styles, quiet, words, reports, sure, named, ends, ...c.plugins.flat(9).filter((p: any) => p && !drop.test(p.name ?? '')), paint, list],
+    plugins: [first, styles, quiet, words, reports, sure, named, clear, ends, ...c.plugins.flat(9).filter((p: any) => p && !drop.test(p.name ?? '')), paint, list],
     define: { ...c.define, __BUILT__: JSON.stringify(stamp), __CARDS__: JSON.stringify(cards) },
     worker: { format: 'es', plugins: () => [first, ...c.worker.plugins()] },
     build: { target: 'esnext', outDir: path.join(out), emptyOutDir: false, chunkSizeWarningLimit: 9000 },

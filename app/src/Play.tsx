@@ -60,12 +60,17 @@ export function Play({ deck, a }: { deck: Deck; a: Analysis }) {
       ...chosen.map(({ w, level }) => ({ ...('b' in w ? seat(w.n, w.b, w.c) : seat(w.name || card(w.commanders[0])!.n.split(',')[0], w.commanders, w.cards)), level })),
     ]
   }
+  const room = new URL('./play/' + (location.protocol === 'app:' ? 'index.html' : ''), location.href.split('#')[0]).href
+  // A game that was left before its end waits here.
+  const [left] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('table') ?? '').deck === deck.id ? localStorage.getItem('table-game') : null } catch { return null }
+  })
   const deal = async () => {
     setBusy(true)
     try {
-      localStorage.setItem('table', JSON.stringify({ id: crypto.randomUUID(), seats: await table() }))
+      localStorage.setItem('table', JSON.stringify({ id: crypto.randomUUID(), deck: deck.id, seats: await table() }))
       sound('start')
-      setTimeout(() => location.assign(new URL('./play/' + (location.protocol === 'app:' ? 'index.html' : ''), location.href.split('#')[0])), 350)
+      setTimeout(() => location.assign(room), 350)
     } catch (e) {
       setBusy(false)
       toast((e as Error).message)
@@ -76,6 +81,7 @@ export function Play({ deck, a }: { deck: Deck; a: Analysis }) {
       <h2>Take it for a spin</h2>
       <p>Play this deck with the full rules, against computer players.</p>
       {said && <p className="note" role="alert">The last game could not start: {said}</p>}
+      {left && <p className="note">Your last game is still on the table. <button onClick={() => (sound('start'), location.assign(room + left))}>Back to the game</button></p>}
       <ul className="foes">
         {foes.map((f, k) => {
           const c = face(f)

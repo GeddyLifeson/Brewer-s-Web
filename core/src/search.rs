@@ -558,11 +558,27 @@ pub struct Found {
 pub fn search(d: &Data, w: &Words, text: &str, within: Option<u8>, sort: &str, skip: usize, take: usize) -> Found {
     let q = parse(d, text);
     let typed = plain(text);
+    // Somebody who types a whole card name means that card, in any colour and banned or not.
+    let exact = d.names.get(&typed).copied();
+    if let (Some(c), true) = (exact, text.trim().contains(' ')) {
+        let mut cards: Vec<u32> = (0..d.cards.len() as u32).filter(|i| *i != c && plain(&d.cards[*i as usize].n).contains(&typed) && within.is_none_or(|m| d.facts[*i as usize].identity & !m == 0)).collect();
+        cards.insert(0, c);
+        return Found { total: cards.len(), cards: cards.into_iter().skip(skip).take(take).collect(), problems: vec![], read: vec![], ignored: vec![] };
+    }
     let (scores, filters, read, ignored) = if q.words.is_empty() { Default::default() } else { w.score(d, &q.words) };
     let wordy = !q.words.is_empty() && !(scores.is_empty() && !filters.is_empty());
+    // Half a name is enough: every typed word starts a word of the name.
+    let said = plain(&q.words.join(" "));
+    let half: Vec<&str> = said.split_whitespace().collect();
+    let begins = |i: u32| {
+        filters.is_empty() && said.len() >= 3 && {
+            let name = plain(&d.cards[i as usize].n);
+            half.iter().all(|h| name.split_whitespace().any(|w| w.starts_with(h)))
+        }
+    };
     let mut list: Vec<(f32, u32)> = (0..d.cards.len() as u32)
-        .filter(|i| within.is_none_or(|m| d.facts[*i as usize].identity & !m == 0))
-        .filter(|i| !wordy || !filters.is_empty() || scores.contains_key(i) || d.names.get(&typed) == Some(i))
+        .filter(|i| exact == Some(*i) || within.is_none_or(|m| d.facts[*i as usize].identity & !m == 0))
+        .filter(|i| !wordy || !filters.is_empty() || scores.contains_key(i) || d.names.get(&typed) == Some(i) || begins(*i))
         .filter(|i| (q.words.is_empty() || !matches!(&q.test, Test::All(l) if l.is_empty())) && matches(d, *i, &q.test) || (!q.words.is_empty() && matches!(&q.test, Test::All(l) if l.is_empty())))
         .filter(|i| filters.iter().all(|t| matches(d, *i, t)) || d.names.get(&typed) == Some(i))
         .map(|i| {
@@ -570,7 +586,7 @@ pub fn search(d: &Data, w: &Words, text: &str, within: Option<u8>, sort: &str, s
             let c = &d.cards[i as usize];
             let fit = scores.get(&i).copied().unwrap_or(0.0);
             let name = plain(&c.n);
-            let named = if name == typed { 1000.0 } else if typed.len() > 2 && name.starts_with(&typed) { 60.0 } else if typed.len() > 3 && name.contains(&typed) { 25.0 } else { 0.0 };
+            let named = if name == typed { 1000.0 } else if typed.len() > 2 && name.starts_with(&typed) { 60.0 } else if typed.len() > 3 && name.contains(&typed) { 25.0 } else if !half.is_empty() && begins(i) { if name.starts_with(&said) { 60.0 } else { 25.0 } } else { 0.0 };
             let s = match sort {
                 "gems" => fit * 1.0 + gem(d, i) * 6.0,
                 "staples" => fit * 0.3 + f.popularity * 20.0,

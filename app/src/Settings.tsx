@@ -37,6 +37,12 @@ export function About({ close }: { close: () => void }) {
         <div className="chips"><button aria-pressed={!still} onClick={() => move(false)}>Everything moves</button><button aria-pressed={still} onClick={() => move(true)}>Calm</button></div>
         <p><button className="link" onClick={() => (localStorage.removeItem('toured'), localStorage.removeItem('hints'), close())}>Show the tour and hints again</button></p>
       </section>
+      {matchMedia('(pointer: fine)').matches && (
+        <section>
+          <h3>Keys</h3>
+          <p>Type any letter to add a card or find one. <kbd>/</kbd> searches, <kbd>1</kbd> to <kbd>9</kbd> switch tabs, <kbd>Ctrl Z</kbd> undoes and <kbd>Ctrl Y</kbd> redoes. In Ideas, the right arrow adds, left passes and up keeps it as a maybe. Right-click a card for everything else. <kbd>?</kbd> opens this.</p>
+        </section>
+      )}
       <section>
         <h3>{program ? 'The program' : 'Get the app'}</h3>
         {program ? <p>Everything works without internet. New cards and new versions arrive by themselves when you are online.</p> : <GetApp />}
