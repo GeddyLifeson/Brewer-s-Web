@@ -210,3 +210,5 @@ body[data-picking] button[data-state-marker-id] { pointer-events: none; }
   [data-opponent-tab-name] { white-space: normal !important; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-transform: none !important; letter-spacing: 0 !important; line-height: 1.05; font-size: 10px !important; overflow-wrap: anywhere; }
   :has(> span [data-opponent-tab-name]) span[title].truncate { display: none; }
 }
+/* Decline and Confirm side by side are wider than a phone. */
+@media (max-width: 640px) { .flex:not(.flex-col):has(> div > [data-choice-confirm]):has(> div + div > [data-choice-confirm]) { flex-direction: column-reverse; } }
