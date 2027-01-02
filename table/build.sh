@@ -3,7 +3,7 @@
 # PHASE_FOLDER is a copy of phase at the commit named in lab/Cargo.toml, with its engine built
 # (scripts/build-wasm.sh release) and its packages installed (pnpm install in client/).
 # Before building the engine, apply table/fair.patch there: it stops computer players from seeing
-# hidden cards. Our entry page sits beside phase's files while it builds; nothing else of phase's is changed.
+# hidden cards, and from sitting on their cards at a table of three or four. Our entry page sits beside phase's files while it builds; nothing else of phase's is changed.
 set -e
 here="$(cd "$(dirname "$0")" && pwd)"
 phase="$(cd "$1" && pwd)/client"

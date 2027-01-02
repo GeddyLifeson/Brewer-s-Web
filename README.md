@@ -21,7 +21,7 @@ On an iPhone: open the link in Safari, tap Share, then Add to Home Screen.
 | `app/` | The screens (React, TypeScript) |
 | `core/` | Our small engine, always on: search, links, odds, ideas (Rust, 1 MB) |
 | `lab/` | A thin layer over [phase](https://github.com/phase-rs/phase), loaded only when you open the lab or let the bots play. `lab/build.sh` rebuilds it |
-| `table/` | The game table: phase's own game screen with our entry page, cards, sounds and colours. The one change to phase itself is `table/fair.patch`, which stops computer players from seeing hidden cards. `table/build.sh` rebuilds it, and [its licences](table/built/THIRD-PARTY.txt) are beside it |
+| `table/` | The game table: phase's own game screen with our entry page, cards, sounds and colours. The one change to phase itself is `table/fair.patch`, which stops computer players from seeing hidden cards and makes them use their cards at a table of three or four. `table/build.sh` rebuilds it, and [its licences](table/built/THIRD-PARTY.txt) are beside it |
 | `downloads/` | Hands out the Windows program at files.lotusweft.com. `downloads/publish.sh` puts a new one there |
 | `data-job/` | Turns public card data into the files the app reads, once a day |
 

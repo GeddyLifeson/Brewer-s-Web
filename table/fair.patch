@@ -1,16 +1,365 @@
 diff --git a/crates/phase-ai/src/config.rs b/crates/phase-ai/src/config.rs
-index 891ebfe..8eb98a4 100644
+index 891ebfe..a9f8f29 100644
 --- a/crates/phase-ai/src/config.rs
 +++ b/crates/phase-ai/src/config.rs
-@@ -1703,6 +1703,11 @@ pub fn create_config_for_players(
+@@ -262,6 +262,14 @@ pub struct AiProfile {
+     /// `DownsideWeighted` only: scale on the defender's open-mana combat-trick /
+     /// burn probability before it feeds `P(bad_block)`. 1.0 = as-modeled.
+     pub trick_risk_scale: f64,
++    /// Lotusweft: what putting a card to use in its own main phase is worth on top of the
++    /// position it makes. The look-ahead stops sooner after a cast than after a pass, so without
++    /// it unspent mana looks free.
++    pub deploy: f64,
++    /// Lotusweft: cast nothing in its own upkeep or draw step that can wait for the main phase.
++    pub waits_for_main: bool,
++    /// Lotusweft: how much dearer life gets as it runs out, from 15 down.
++    pub life_fear: f64,
+ }
+ 
+ impl AiProfile {
+@@ -296,6 +304,9 @@ impl Default for AiProfile {
+             no_follow_up_downside_mult: 1.3,
+             offclock_attack_ev_floor: 0.75,
+             trick_risk_scale: 1.0,
++            deploy: 0.0,
++            waits_for_main: false,
++            life_fear: 0.0,
+         }
+     }
+ }
+@@ -1703,6 +1714,37 @@ pub fn create_config_for_players(
          }
      }
  
 +    // Lotusweft: a computer player that thinks ahead guesses the cards it cannot see.
 +    if platform == Platform::Wasm && config.search.enabled {
 +        config.search.determinization_samples = 1;
++
++        // The learned weights come from two-player draft games, where a card in hand decides a
++        // game. Around a table of three or four they leave it sitting on its cards.
++        if player_count >= 3 {
++            for weights in [
++                &mut config.weights.early,
++                &mut config.weights.mid,
++                &mut config.weights.late,
++            ] {
++                weights.hand_size = 1.0;
++            }
++            let kinds = &mut config.archetype_multipliers;
++            for kind in [
++                &mut kinds.aggro,
++                &mut kinds.midrange,
++                &mut kinds.control,
++                &mut kinds.combo,
++                &mut kinds.ramp,
++            ] {
++                kind[5] = 1.0; // hand
++                kind[7] = 1.0; // card advantage
++            }
++            config.temperature = 0.15;
++            config.profile.deploy = 1.0;
++            config.profile.waits_for_main = true;
++        }
 +    }
 +
      config
  }
  
+diff --git a/crates/phase-ai/src/planner/mod.rs b/crates/phase-ai/src/planner/mod.rs
+index 2e224dc..aa01d17 100644
+--- a/crates/phase-ai/src/planner/mod.rs
++++ b/crates/phase-ai/src/planner/mod.rs
+@@ -1641,7 +1641,11 @@ impl<'a> PlannerServices<'a> {
+         let card_adv =
+             crate::card_advantage::differential(state, self.ai_player) * weights.card_advantage;
+ 
+-        tactical + synergy + zones + card_adv + self.threat_adjustment(state)
++        // Lotusweft: a point of life is worth more the fewer are left.
++        let short = (15 - state.players[self.ai_player.0 as usize].life).clamp(0, 15) as f64;
++        let fear = self.config.profile.life_fear * short * short / 15.0;
++
++        tactical + synergy + zones + card_adv + self.threat_adjustment(state) - fear
+     }
+ 
+     /// Adjust evaluation based on opponent threat probabilities.
+diff --git a/crates/phase-ai/src/policies/mana_efficiency.rs b/crates/phase-ai/src/policies/mana_efficiency.rs
+index b82e2e3..bffa89c 100644
+--- a/crates/phase-ai/src/policies/mana_efficiency.rs
++++ b/crates/phase-ai/src/policies/mana_efficiency.rs
+@@ -1,5 +1,7 @@
+ use engine::game::keywords::has_flash;
+ use engine::game::turn_control;
++use engine::game::game_object::GameObject;
++use engine::types::ability::{AbilityKind, Effect};
+ use engine::types::actions::GameAction;
+ use engine::types::card_type::CoreType;
+ use engine::types::game_state::GameState;
+@@ -9,6 +11,7 @@ use engine::types::player::PlayerId;
+ use super::activation::arch_times_turn;
+ use super::context::PolicyContext;
+ use super::registry::{DecisionKind, PolicyId, PolicyReason, PolicyVerdict, TacticalPolicy};
++use crate::cast_facts::collect_definition_effects;
+ use crate::deck_profile::DeckArchetype;
+ use crate::features::DeckFeatures;
+ use crate::zone_eval;
+@@ -51,7 +54,7 @@ impl ManaEfficiencyPolicy {
+             if available == 0 {
+                 return 0.0;
+             }
+-            (mv as f64 / available as f64).min(1.0) * 0.2
++            (mv as f64 / available as f64).min(1.0) * 0.2 + deploy_bonus(ctx, mv)
+         } else {
+             0.0
+         }
+@@ -84,6 +87,43 @@ impl TacticalPolicy for ManaEfficiencyPolicy {
+     }
+ }
+ 
++/// Lotusweft: the deploy bonus for the spell this candidate casts.
++fn deploy_bonus(ctx: &PolicyContext<'_>, _mv: u32) -> f64 {
++    ctx.source_object()
++        .map_or(0.0, |object| deploy_worth(object, ctx.config.profile.deploy))
++}
++
++/// Lotusweft: [`crate::config::AiProfile::deploy`] for a permanent, or a spell that finds or
++/// draws cards, in the AI's own main phase. A card with flash has other windows, and a sweeper or
++/// a removal spell is worth holding, so those get none. A dearer card uses more of the turn.
++pub(crate) fn deploy_worth(object: &GameObject, deploy: f64) -> f64 {
++    if deploy <= 0.0 {
++        return 0.0;
++    }
++    let types = &object.card_types.core_types;
++    let permanent = [
++        CoreType::Creature,
++        CoreType::Artifact,
++        CoreType::Enchantment,
++        CoreType::Planeswalker,
++    ]
++    .iter()
++    .any(|t| types.contains(t));
++    let draws = || {
++        object
++            .abilities
++            .iter()
++            .filter(|ability| ability.kind == AbilityKind::Spell)
++            .flat_map(collect_definition_effects)
++            .any(|e| matches!(e, Effect::Draw { .. } | Effect::SearchLibrary { .. }))
++    };
++    if (permanent && !has_flash(object)) || draws() {
++        deploy * (0.7 + 0.1 * (object.mana_cost.mana_value() as f64).min(6.0))
++    } else {
++        0.0
++    }
++}
++
+ fn is_own_main_phase(ctx: &PolicyContext<'_>) -> bool {
+     turn_control::decides_turn(ctx.state, ctx.ai_player)
+         && matches!(
+diff --git a/crates/phase-ai/src/policies/mod.rs b/crates/phase-ai/src/policies/mod.rs
+index cfcd30e..b9ee6b5 100644
+--- a/crates/phase-ai/src/policies/mod.rs
++++ b/crates/phase-ai/src/policies/mod.rs
+@@ -43,6 +43,7 @@ mod lethality_awareness;
+ mod life_total_resource;
+ mod loop_shortcut;
+ mod mana_efficiency;
++pub(crate) use mana_efficiency::deploy_worth;
+ mod mill_targeting;
+ mod momir_curve;
+ pub mod mulligan;
+diff --git a/crates/phase-ai/src/policies/x_cast_gate.rs b/crates/phase-ai/src/policies/x_cast_gate.rs
+index 7eea6c5..77af5fb 100644
+--- a/crates/phase-ai/src/policies/x_cast_gate.rs
++++ b/crates/phase-ai/src/policies/x_cast_gate.rs
+@@ -783,6 +783,26 @@ fn cost_may_be_reduced(state: &GameState, caster: PlayerId, spell: &GameObject)
+         })
+ }
+ 
++/// Lotusweft: a game of Commander runs long enough that a sorcery bought with mana for X = 1 or 2
++/// is a finisher thrown away. The certified lethal line is taken before any policy is asked.
++fn small_x_sorcery_should_wait(ctx: &PolicyContext<'_>) -> bool {
++    const WORTH_CASTING: u32 = 4;
++    if ctx.config.profile.deploy <= 0.0 {
++        return false;
++    }
++    let GameAction::CastSpell { object_id, .. } = &ctx.candidate.action else {
++        return false;
++    };
++    let Some(object) = ctx.state.objects.get(object_id) else {
++        return false;
++    };
++    object.zone == Zone::Hand
++        && object.card_types.core_types.contains(&CoreType::Sorcery)
++        && spell_x_manacost(object).is_some_and(|cost| {
++            max_x_value(ctx.state, ctx.ai_player, cost, Some(*object_id)) < WORTH_CASTING
++        })
++}
++
+ fn gate_verdict(ctx: &PolicyContext<'_>, stack: &mut StackForecast<'_>) -> Option<PolicyVerdict> {
+     // Perf: the board-wide `max_x_value` affordability sweep below only needs to
+     // be correct at the committed decision. In beam/rollout lookahead an X=0 cast
+@@ -796,6 +816,9 @@ fn gate_verdict(ctx: &PolicyContext<'_>, stack: &mut StackForecast<'_>) -> Optio
+     // guaranteed no-op at X=0 (a fixed meaningful residual, or it does not scale
+     // with X), the gate can never fire — skip the affordability sweep entirely.
+     let state = ctx.state;
++    if small_x_sorcery_should_wait(ctx) {
++        return Some(PolicyVerdict::reject(PolicyReason::new("x_cast_too_small")));
++    }
+     let (verdict, reason, object_id, x_manacost) = match &ctx.candidate.action {
+         GameAction::CastSpell { object_id, .. } => {
+             let object = state.objects.get(object_id)?;
+diff --git a/crates/phase-ai/src/search.rs b/crates/phase-ai/src/search.rs
+index 4b76029..5092259 100644
+--- a/crates/phase-ai/src/search.rs
++++ b/crates/phase-ai/src/search.rs
+@@ -5517,6 +5517,29 @@ fn lend_deferral_witness(rung: &mut [RootRungScore]) {
+     }
+ }
+ 
++/// Lotusweft: after a permanent is cast the AI can still pass, so casting it is worth at least
++/// what passing is worth plus what the cast itself changes. The beam does not see that: its depth
++/// runs out one action sooner on the casting line, before the combat or the turn that the passing
++/// line goes on to, and a bot that compares the two sits on its cards.
++fn lend_pass_to_deployments(rung: &mut [RootRungScore], gains: &[Option<f64>]) {
++    let Some(pass) = rung
++        .iter()
++        .find(|entry| matches!(entry.action, GameAction::PassPriority))
++        .and_then(|entry| open_continuation(&entry.line))
++    else {
++        return;
++    };
++    for (entry, gain) in rung.iter_mut().zip(gains) {
++        if let (Some(own), Some(gain)) = (open_continuation(&entry.line), gain) {
++            if gain.is_finite() && eval::terminal_outcome(*gain).is_none() && own < pass + gain {
++                entry.line = RootLine::Searched {
++                    continuation: pass + gain,
++                };
++            }
++        }
++    }
++}
++
+ /// A root search's report that an answer the legality gate admitted without
+ /// simulating it (`PromptAnswerValidation::AtSubmission`) failed its simulation
+ /// on the search's first rung. Its beam is then not the one `EachCandidate`, the
+@@ -5587,6 +5610,12 @@ fn run_iterative_deepening(
+     // legality gate admitted without simulating it whose rung-0 simulation failed.
+     let mut failed_admitted_answer: Option<GameAction> = None;
+     let root = services.new_search_root();
++    // Lotusweft: what the position is worth before anything is cast, in the AI's own main phase.
++    let deploying = (config.profile.deploy > 0.0
++        && matches!(state.phase, Phase::PreCombatMain | Phase::PostCombatMain)
++        && state.stack.is_empty()
++        && matches!(state.waiting_for, WaitingFor::Priority { player } if player == state.active_player))
++    .then(|| services.quiesced_leaf_eval(state));
+     for iter_depth in 0..=ceiling {
+         // Guard EVERY rung (incl. rung 0) at entry. Interactive: a pre-expired
+         // deadline returns the tactical-only floor with zero applies (==
+@@ -5607,7 +5636,9 @@ fn run_iterative_deepening(
+ 
+         let mut rung_lines = Vec::with_capacity(ranked.len());
+         let mut completed = true;
++        let mut gains: Vec<Option<f64>> = Vec::with_capacity(ranked.len());
+         for r in &ranked {
++            gains.push(None);
+             // Rungs >= 1 may bail mid-rung (interior search is expensive) and
+             // discard the partial. Rung 0 is cheap (branching quiesced evals)
+             // and the deadline never cuts it short once entered; it stops early
+@@ -5648,6 +5679,19 @@ fn run_iterative_deepening(
+                             .continuation_witness
+                             .filter(|witness| witness.is_finite())
+                             .map_or(cont, |witness| cont.max(witness));
++                        if let (Some(before), GameAction::CastSpell { object_id, .. }) =
++                            (deploying, &r.candidate.action)
++                        {
++                            let worth = state.objects.get(object_id).map_or(0.0, |object| {
++                                crate::policies::deploy_worth(object, config.profile.deploy)
++                            });
++                            if worth > 0.0 {
++                                let after = services.quiesced_leaf_eval(&sim);
++                                if let Some(last) = gains.last_mut() {
++                                    *last = Some(after - before + worth);
++                                }
++                            }
++                        }
+                         RootLine::Searched { continuation }
+                     }
+                     None => {
+@@ -5677,6 +5721,7 @@ fn run_iterative_deepening(
+         }
+         if completed {
+             lend_deferral_witness(&mut rung_lines);
++            lend_pass_to_deployments(&mut rung_lines, &gains);
+         }
+         let rung_scored: Vec<(GameAction, f64)> = rung_lines
+             .into_iter()
+diff --git a/crates/phase-ai/src/tactical_gate.rs b/crates/phase-ai/src/tactical_gate.rs
+index 7855d5a..c5880ad 100644
+--- a/crates/phase-ai/src/tactical_gate.rs
++++ b/crates/phase-ai/src/tactical_gate.rs
+@@ -43,6 +43,7 @@ use engine::game::triggers::{
+     synthetic_keyword_spell_cast_trigger_applies, trigger_definition_functions_in_zone,
+ };
+ use engine::types::ability::{
++    FilterProp,
+     AbilityCondition, AbilityCost, AbilityDefinition, AbilityKind, ActivationRestriction,
+     CardTypeSetSource, ContinuousModification, ControllerRef, CostCategory, Effect, PtValue,
+     QuantityExpr, QuantityRef, ResolvedAbility, SpellStackToGraveyardReplacement, TargetFilter,
+@@ -336,6 +337,36 @@ fn first_action_loses_the_game(ctx: &PolicyContext<'_>) -> bool {
+     )
+ }
+ 
++/// Lotusweft: an activation that moves the AI's commander out of the command zone (Netherborn
++/// Altar, Command Beacon) buys nothing while no commander of theirs is there, and its cost is
++/// still paid: Netherborn Altar takes more life each time.
++fn returns_a_commander_that_is_not_there(ctx: &PolicyContext<'_>) -> bool {
++    let GameAction::ActivateAbility {
++        source_id,
++        ability_index,
++        ..
++    } = &ctx.candidate.action
++    else {
++        return false;
++    };
++    let moves_commander = ctx
++        .state
++        .objects
++        .get(source_id)
++        .and_then(|object| object.abilities.get(*ability_index))
++        .is_some_and(|ability| {
++            matches!(
++                &*ability.effect,
++                Effect::ChangeZone { origin: Some(Zone::Command), target: TargetFilter::Typed(filter), .. }
++                    if filter.properties.contains(&FilterProp::IsCommander)
++            )
++        });
++    moves_commander
++        && !ctx.state.objects.values().any(|object| {
++            object.owner == ctx.ai_player && object.zone == Zone::Command && object.is_commander
++        })
++}
++
+ fn assess_pre_cast(stack: &mut StackForecast<'_>, ctx: &PolicyContext<'_>) -> GateDecision {
+     if first_action_loses_the_game(ctx) {
+         return GateDecision::Reject;
+@@ -384,6 +415,20 @@ fn assess_pre_cast(stack: &mut StackForecast<'_>, ctx: &PolicyContext<'_>) -> Ga
+         }
+     }
+ 
++    // Lotusweft: with nothing to answer, a spell cast before the main phase only takes mana from it.
++    if ctx.config.profile.waits_for_main
++        && matches!(ctx.candidate.action, GameAction::CastSpell { .. })
++        && ctx.state.active_player == ctx.ai_player
++        && matches!(ctx.state.phase, Phase::Upkeep | Phase::Draw)
++        && ctx.state.stack.is_empty()
++    {
++        return GateDecision::Reject;
++    }
++
++    if returns_a_commander_that_is_not_there(ctx) {
++        return GateDecision::Reject;
++    }
++
+     // When a lethal attack is available (opponent has no creature free to block and AI has
+     // enough power to kill them), reject pre-combat main spells. Attacking first is
+     // almost always correct — spending mana dorks or convoke creatures before attacking
