@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { plainGain } from './Combos'
 import { ask, useAsk, useCard, useStatus } from './engine'
 import { Lotus, Name, Names, Mana, Picture, Sheet, WhyLine, toast } from './pieces'
 import { add, change, count, cut, has, maybe, own, pairs, pass, plain, setCommander, setCount, undo, useStore } from './store'
@@ -73,7 +74,7 @@ export function CardSheet({ i, deck, a, open, close, lab }: { i: number; deck: D
             <section>
               <h3>Known combos that break it</h3>
               {about.combos.slice(0, whole ? 12 : 4).map(x => (
-                <p key={x.i} className="why"><Names list={x.cards.filter(y => y !== i)} most={5} open={open} />{x.needs.length > 0 && ` and ${x.needs.join(', ').toLowerCase()}`}. {x.gives.slice(0, 2).join(', ')}. <Source id={x.id} /></p>
+                <p key={x.i} className="why"><Names list={x.cards.filter(y => y !== i)} most={5} open={open} />{x.needs.length > 0 && ` and ${x.needs.join(', ').toLowerCase()}`}. {x.gives.slice(0, 2).map(plainGain).join(', ')}. <Source id={x.id} /></p>
               ))}
               {about.combos.length > 4 && !whole && <button className="link" onClick={() => setWhole(true)}>Show more</button>}
             </section>
@@ -126,7 +127,7 @@ export function ComboCard({ c, open, lab }: { c: Combo; open: (i: number) => voi
   return (
     <article className="combo">
       <div className="row">{all.map(i => <Picture key={i} i={i} onClick={() => open(i)} />)}{c.missing.map(i => <Picture key={i} i={i} onClick={() => open(i)} />)}</div>
-      <p><strong>{c.gives.join(', ')}</strong></p>
+      <p><strong>{c.gives.map(plainGain).join(', ')}</strong></p>
       {c.missing.length > 0 && <p>You still need <Names list={c.missing} open={open} />.</p>}
       {c.needs.length > 0 && <p>You still need: {c.needs.join(', ').toLowerCase()}.</p>}
       <p>All pieces by turn 5 in {pct(c.odds[0])} of games, turn 7 in {pct(c.odds[1])}, turn 10 in {pct(c.odds[2])}. Cards that find other cards count as pieces.</p>
@@ -160,7 +161,7 @@ export function Combos({ a, deck, open, lab, away, setAway }: { a: Analysis; dec
       {deck.proven.map(p => (
         <article className="combo" key={p.cards.join()}>
           <div className="row">{p.cards.map(i => <Picture key={i} i={i} onClick={() => open(i)} />)}</div>
-          <p><strong>{p.gains.join(', ') || 'Works'}</strong></p>
+          <p><strong>{p.gains.map(plainGain).join(', ') || 'Works'}</strong></p>
           <p>{p.verdict === 'yours' ? 'Your ruling.' : 'Proven in the lab.'} <button className="link" onClick={() => change(d => ({ proven: d.proven.filter(x => x !== p) }))}>Forget it</button></p>
         </article>
       ))}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { plainGain } from './Combos'
 import { lift, peek, web } from './drag'
 import { card, need, picture, useStatus } from './engine'
 import { calm, sound } from './feel'
@@ -745,7 +746,7 @@ export function Web({ deck, a, away, setAway, open, full, setFull, find, fresh, 
               <li key={c.i}>
                 <button aria-pressed={combo === c.i} onClick={() => setCombo(c.i === combo ? null : c.i)}>
                   <strong><Names list={[...c.cards, ...c.fills]} most={6} /></strong>
-                  <span>{c.gives.slice(0, 2).join(', ')}{c.missing.length > 0 && <>. Needs <Names list={c.missing} /></>}</span>
+                  <span>{c.gives.slice(0, 2).map(plainGain).join(', ')}{c.missing.length > 0 && <>. Needs <Names list={c.missing} /></>}</span>
                 </button>
               </li>
             ))}

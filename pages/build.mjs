@@ -56,7 +56,7 @@ const comboText = i => {
   return JSON.parse(gunzipSync(words.subarray(f.at[k], f.at[k + 1])))[i % f.rows]
 }
 
-const clip = t => { t = t.replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim(); return t.length < 150 ? t : t.slice(0, t.lastIndexOf(' ', 145)) + '…' }
+const clip = t => { t = t.replace(/\([^)]*\)/g, '').split('\n').map(l => l.trim()).filter(Boolean).map(l => (/[.!?:;,”"]$/.test(l) ? l : l + '.')).join(' ').replace(/\{T\}/g, 'tap').replace(/\{Q\}/g, 'untap').replace(/\{E\}/g, 'energy').replace(/\{([^}]*\/[^}]*)\}/g, '($1)').replace(/\{([^}]*)\}/g, '$1').replace(/\s+/g, ' ').trim(); return t.length < 150 ? t : t.slice(0, t.lastIndexOf(' ', 145)) + '…' }
 const pages = [] // [path, title, what it is listed under]
 const write = (at, html) => {
   const file = path.join(OUT, at)
@@ -131,7 +131,7 @@ const say = w => {
   return m[2][0].toUpperCase() + m[2].slice(1)
 }
 const tidy = (why, n = 2) => [...new Set(why.map(say))].slice(0, n).join('. ')
-const against = r => r.replace('Works with nothing else here', 'We found no direct link to the rest of the deck').replace(/^Works with only (\d+) other (cards?)/, 'We found links to only $1 other $2').replace(/^Castable on time (\d+) times in 10/, 'Castable on time in about $1 of 10 games').replace(/^You have (\d+) cards for (.+), about/, 'The deck has $1 cards for $2, and about')
+const against = r => r.replace('Works with nothing else here', 'We found no direct link to the rest of the deck').replace(/^Works with only (\d+) other (cards?)/, 'We found links to only $1 other $2').replace(/^You have (\d+) cards for (.+), about/, 'The deck has $1 cards for $2, and about')
 const grid = (list, eager) => `<ul class="cards">${list.map(i => `<li>${img(i.card, 'small', eager)}<h3>${link(i.card)}</h3><p>${esc(i.why.length ? tidy(i.why) : i.text)}</p></li>`).join('')}</ul>`
 
 // ---- commanders ----
@@ -207,9 +207,9 @@ for (const [id, name, maker, wanter] of themes) {
   const lead = ask('commanders', { plan: { [id]: 1 }, take: 24 }).map(([c]) => ({ card: c, why: [], text: clip(cards[c].x || cards[c].f?.[0]?.x || '') }))
   faces.set(id, lead.slice(0, 3).map(l => l.card))
   page('/themes/' + slug(name), {
-    title: `Best ${name.toLowerCase()} commanders in Magic`, trail: [['/themes', 'Themes']],
+    title: `Best commanders for ${name.toLowerCase()} in Magic`, trail: [['/themes', 'Themes']],
     about: `${lead.length} commanders for a deck about ${name.toLowerCase()}, with what each one does, and a builder to start from.`,
-    body: `<h1>${esc(name)} commanders</h1><p>A deck like this needs two kinds of cards: one that ${esc(maker)}, and one that ${esc(wanter)}. These commanders bring at least one of the two.</p>${grid(lead)}
+    body: `<h1>Commanders for ${esc(name.toLowerCase())}</h1><p>A deck like this needs two kinds of cards: one that ${esc(maker)}, and one that ${esc(wanter)}. These commanders bring at least one of the two.</p>${grid(lead)}
 <h2>More commanders with this theme</h2><ul class="list">${[...themed.get(id)].filter(c => !lead.some(l => l.card === c)).map(c => `<li>${link(c)}</li>`).join('')}</ul>`,
   })
 }

@@ -8,8 +8,9 @@ import { add, change, has, newTag, pass, retag, setCommander, store, undo } from
 /** What is being carried: a card, with the stack it came from, or a whole stack. */
 export type Thing = { card: number; from?: string; also?: number[] } | { stack: string; name: string }
 
-let now: { thing: Thing; x: number; y: number; over: Element | null; from: DOMRect | null; quiet?: boolean } | null = null
+let now: { thing: Thing; x: number; y: number; over: Element | null; from: DOMRect | null; quiet?: boolean; into?: string | null } | null = null
 let render = () => {}
+const finger = () => matchMedia('(pointer: coarse)').matches
 const isCard = (t: Thing): t is { card: number; from?: string; also?: number[] } => 'card' in t
 
 /** The web tells us how to put a card down at a point on the screen. */
@@ -78,6 +79,8 @@ export function lift(thing: Thing, x: number, y: number, id: number, from: DOMRe
     removeEventListener('pointercancel', end)
     removeEventListener('keydown', key)
     clearInterval(scroll)
+    // The stack under the finger as it leaves, not where it was at the last move.
+    if (now && e.type === 'pointerup') ((now.x = e.clientX), (now.y = e.clientY), look())
     const was = now
     const over = e.type === 'pointerup' ? now?.over : null
     was?.over?.removeAttribute('data-over')
@@ -94,15 +97,19 @@ export function lift(thing: Thing, x: number, y: number, id: number, from: DOMRe
   }
   const key = (e: KeyboardEvent) => e.key === 'Escape' && end(new PointerEvent('pointercancel', { pointerId: id }))
   // Near the top or bottom of a list, the list comes along.
+  // Not before the finger has set off: a list that runs away the moment a card is lifted is no help.
+  let off = false
   const scroll = setInterval(() => {
-    if (!now) return
+    if (!now || !(off ||= Math.hypot(now.x - x0, now.y - y0) > 16)) return
     let el = document.elementFromPoint(now.x, now.y)
     while (el && !(el.scrollHeight > el.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(el).overflowY))) el = el.parentElement
     if (!el) return
     const r = el.getBoundingClientRect()
-    const edge = Math.min(70, r.height / 4)
-    const by = now.y < r.top + edge ? now.y - r.top - edge : now.y > r.bottom - edge ? now.y - r.bottom + edge : 0
-    if (by) (el.scrollBy(0, by * 0.28), look())
+    // The places to drop lie over the bottom of the list, so its lower edge is where they begin.
+    const low = Math.min(r.bottom, document.querySelector('.places:not(.few)')?.getBoundingClientRect().top ?? r.bottom)
+    const edge = Math.min(70, (low - r.top) / 4)
+    const by = now.y < r.top + edge ? now.y - r.top - edge : now.y > low - edge ? Math.min(edge, now.y - low + edge) : 0
+    if (by) (el.scrollBy(0, by * 0.2), look())
   }, 16)
   addEventListener('pointermove', move)
   addEventListener('pointerup', end)
@@ -120,6 +127,8 @@ function look() {
   now.over?.removeAttribute('data-over')
   el?.setAttribute('data-over', '')
   now.over = el
+  now.into = (el as HTMLElement | null)?.dataset.name ?? (el?.tagName === 'SPAN' ? el.textContent : null)
+  render()
 }
 function fits(t: Thing, to: string, stack: boolean) {
   if (stack) return /^(role|tag|stack):/.test(to) && to !== (t as { stack: string }).stack
@@ -173,13 +182,14 @@ export function Carry({ places }: { places: [string, string][] }) {
     // It starts where it was picked up and swings a little behind the pointer.
     let [x, y, tilt] = [from ? from.left + from.width / 2 : now.x, from ? from.top + from.height / 2 : now.y, 0]
     let frame = 0
+    const touch = finger()
     const step = () => {
       if (!now || !box.current) return
       const vx = (now.x - x) * 0.34
       x += vx
       y += (now.y - y) * 0.34
       tilt += (Math.max(-14, Math.min(14, vx * 0.9)) - tilt) * 0.2
-      box.current.style.transform = `translate(${x}px, ${y}px) translate(-50%, -38%) rotate(${tilt}deg)`
+      box.current.style.transform = `translate(${x}px, ${y}px) translate(-50%, ${!touch ? '-38%' : now.y > 220 ? 'calc(-100% - 36px)' : '48px'}) rotate(${tilt}deg)`
       frame = requestAnimationFrame(step)
     }
     step()
@@ -198,10 +208,11 @@ export function Carry({ places }: { places: [string, string][] }) {
             <Lead c={t.card} />
             {inside ? <span data-drop="cut">Cut</span> : <span data-drop="pass">Pass</span>}
           </div>
-          {!now.quiet && <div className="small">{places.map(([id, name]) => <span key={id} data-drop={id} data-name={name}>{name}</span>)}<span data-drop="new">New tag</span></div>}
+          {/* On a phone, a tag that has a stack on screen needs no second place down here. */}
+          {!now.quiet && <div className="small">{places.filter(([id]) => !finger() || !document.querySelector(`.stacks > [data-drop="${id}"]`)).map(([id, name]) => <span key={id} data-drop={id} data-name={name}>{name}</span>)}<span data-drop="new">New tag</span></div>}
         </div>
       )}
-      {!now.quiet && <div ref={box} className="carried">{isCard(t) ? <Picture i={t.card} /> : <b>{t.name}</b>}</div>}
+      {!now.quiet && <div ref={box} className="carried">{isCard(t) ? <>{now.into && <b className="into">{now.into}</b>}<Picture i={t.card} /></> : <b>{t.name}</b>}</div>}
     </>
   )
 }

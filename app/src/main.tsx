@@ -45,6 +45,8 @@ function App() {
     if (moved) scrollTo(0, 0)
     if (at === 'home' && aim.decks) document.getElementById('decks')?.scrollIntoView()
     aim.decks = false
+    // A press on Start a deck while the cards were still loading.
+    if (at === 'home' && location.hash === '#start') document.getElementById('start')?.scrollIntoView()
   }, [loaded, now])
   // The browser's Back button leaves a deck the way it leaves a page.
   const came = useRef(false)

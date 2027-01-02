@@ -448,7 +448,7 @@ pub fn cuts(d: &Data, m: &Model, deck: &Deck, s: &Sense, combos: &[Found], mana:
             if let Some(h) = mana.hard.iter().find(|h| h.card == *c) {
                 worth -= (0.85 - h.chance as f32) * 1.2;
                 let n = (h.chance.max(0.0) * 10.0).round() as u32;
-                reasons.push(Why { text: if n == 0 { "Your lands cannot cast it".into() } else { format!("Castable on time {n} times in 10") }, cards: vec![] });
+                reasons.push(Why { text: if n == 0 { "Your lands cannot cast it".into() } else { format!("Stuck in hand when you want it in about {} of 10 games", 10 - n.min(9)) }, cards: vec![] });
             }
             let cost = d.cards[*c as usize].v;
             if cost >= 6.0 {

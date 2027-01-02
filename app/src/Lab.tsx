@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { plainGain } from './Combos'
 import { ask, card, need, useCard } from './engine'
 import { Lotus, Name, Names, Picture, copy, toast } from './pieces'
 import { PickCard } from './Home'
@@ -116,12 +117,12 @@ function One({ r, breakIt, busy }: { r: Result; breakIt: () => void; busy: boole
   const words = o.steps.map(s => ({ cast: `Cast ${s.card}`, activate: `Use ${s.card}${s.text ? `: ${s.text}` : ''}`, resolve: 'Let it resolve', land: 'Tap your lands', decline: 'Decline', choose: 'Choose' })[s.does] ?? s.does).map((w, k) => w + (o.steps[k].targets.length ? ` (${[...new Set(o.steps[k].targets)].join(', ')})` : ''))
   const write = () => {
     const names = list.map(c => c!.n)
-    return [names.join(' + '), '', 'Result: ' + (o.gains.join(', ') || o.win), 'Start: ' + o.setup, '', 'Steps, then repeat:', ...words.map((w, k) => `${k + 1}. ${w}`), '', `Found with Lotusweft. Checked by repeating the loop in a rules engine.`].join('\n')
+    return [names.join(' + '), '', 'Result: ' + (o.gains.map(plainGain).join(', ') || o.win), 'Start: ' + o.setup, '', 'Steps, then repeat:', ...words.map((w, k) => `${k + 1}. ${w}`), '', `Found with Lotusweft. Checked by repeating the loop in a rules engine.`].join('\n')
   }
   return (
     <article className="combo">
       <h3 className={'v-' + o.verdict}>{ruled !== undefined ? (ruled ? 'You ruled: works' : 'You ruled: does not work') : r.known && o.verdict === 'not_found' ? 'A known combo the lab could not replay' : <>{SAYS[o.verdict]}{r.known && ', and already known'}</>}</h3>
-      <p><Names list={r.cards} most={8} />{o.gains.length > 0 && <>. {o.gains.join(', ')}</>}{o.win && `. ${o.win}`}.</p>
+      <p><Names list={r.cards} most={8} />{o.gains.length > 0 && <>. {o.gains.map(plainGain).join(', ')}</>}{o.win && `. ${o.win}`}.</p>
       {o.verdict === 'proven' && <p>The lab played it, then repeated it three more times. Starting point: {o.setup.toLowerCase()}.</p>}
       {o.verdict === 'not_found' && r.known && <p>Commander Spellbook lists it as working. The lab tried {o.tried.toLocaleString()} moves and did not find the loop by itself.</p>}
       {o.verdict === 'not_found' && !r.known && <p>{o.tried.toLocaleString()} moves tried without finding a loop. This is not a “no”: the lab misses combos that need long set-ups or other cards.</p>}

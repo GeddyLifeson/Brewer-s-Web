@@ -200,3 +200,13 @@ html:root :is([data-density="1"], [data-density="2"], [data-density="3"]) .two-m
 body:has([data-game-board-column] [role="dialog"]) [data-arrow-overlay].pointer-events-none.inset-0.z-40 { visibility: hidden; }
 /* After View Board on a phone the result read "VI...": a box centred from the middle of the screen is only given half of it. */
 .game-board-center-x.fixed[aria-label] { width: max-content; }
+
+.lw-cast { display: none; } @media (pointer: coarse) { .lw-cast { display: block; position: absolute; z-index: 30; left: 0; right: 0; bottom: calc(100% + 12px); min-height: 44px; font: 650 1rem/1 'Commissioner Variable', sans-serif; background: #ff7a38; color: #12303a; border: 0; border-radius: 99px; box-shadow: 0 3px 0 #b64716; } }
+.lw-say { position: fixed; z-index: 70; left: 50%; top: 31%; translate: -50% 0; width: max-content; max-width: min(420px, calc(100vw - 32px)); pointer-events: none; } .lw-say p { margin: 0; background: #12303a; color: #fff3d9; border: 2px solid #ffc23d; border-radius: 18px; padding: 10px 16px; text-align: center; font-size: .95rem; line-height: 1.3; }
+.lw-two { display: flex; flex-wrap: wrap; gap: 8px; }
+body[data-picking] button[data-state-marker-id] { pointer-events: none; }
+/* Three opponents on a phone: "HER..." and a step's name over it. The name gets two short lines and the step stays in the corner below. */
+@media (max-width: 640px) {
+  [data-opponent-tab-name] { white-space: normal !important; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-transform: none !important; letter-spacing: 0 !important; line-height: 1.05; font-size: 10px !important; overflow-wrap: anywhere; }
+  :has(> span [data-opponent-tab-name]) span[title].truncate { display: none; }
+}

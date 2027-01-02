@@ -107,3 +107,5 @@ h2::after { content: ''; display: inline-block; width: .62em; height: .62em; mar
 @media (prefers-reduced-motion: reduce) { .gallery img { transition: none; } }
 @media (max-width: 640px) { .finder input[type=search] { flex-basis: 100%; } .planets { justify-content: space-between; } .planets span { width: 36px; height: 36px; } .planets span::after { inset: 9px -10px; } .finder select { flex: 1 1 0; width: 0; min-width: 0; padding: 0 12px; } .finder .luck { flex: 1 1 100%; justify-content: center; } }
 @media (max-width: 640px) { header nav { flex-basis: calc(100% + 14px); margin-right: -14px; gap: 6px 5px; justify-content: space-between; } header nav a { font-size: .83rem; padding: 10px 0; } footer a, .list a { display: inline-block; padding: 8px 0; } }
+.cards li { position: relative; } .cards h3 a::after { content: ''; position: absolute; inset: 0; }
+@media (pointer: coarse) { a[href*="commanderspellbook"] { display: inline-block; padding: 11px 0; } }

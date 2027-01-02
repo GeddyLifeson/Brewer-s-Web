@@ -198,7 +198,7 @@ export function DeckView({ deck }: { deck: Deck }) {
         {!guest && (wide || canRedo()) && <button className="plain" disabled={!canRedo()} onClick={redo}>Redo</button>}
         {(wide || program) && <button className="plain" onClick={() => setSettings(true)}>Settings</button>}
       </header>
-      {guest && <p className="note">You are looking at a shared deck. Nothing is saved until you make it yours. <button className="link" onClick={() => (localStorage.setItem('place:' + deck.id, 'play,ideas'), setMain('play'), openDeck({ ...deck }), toast('It is yours now, saved with your decks'))}>Play this deck</button></p>}
+      {guest && <p className="note">This deck opened from a link. Nothing is saved until you make it yours. <button className="link" onClick={() => (localStorage.setItem('place:' + deck.id, 'play,ideas'), setMain('play'), openDeck({ ...deck }), toast('It is yours now, saved with your decks'))}>Play this deck</button></p>}
       {a?.problems.map(p => <Problem key={p.text} text={p.text} cards={p.cards} deck={deck} open={setSeen} />)}
       {deck.commanders.length === 0 && <p className="note">No commander yet, so ideas come from every colour. <button className="link" onClick={() => setBoss(true)}>Pick one</button></p>}
       {!guest && deck.commanders.length > 0 && deck.cards.length === 0 && <p className="note">Next: add cards you like from <button className="link" onClick={() => (wide ? setSide('ideas') : setMain('ideas'))}>Ideas</button>. Nothing goes in until you say so.</p>}

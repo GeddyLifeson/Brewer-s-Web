@@ -21,7 +21,9 @@ import { ACTIVE_DECK_KEY, STORAGE_KEY_PREFIX } from '../src/constants/storage'
 import { launchAiGame } from '../src/services/aiGameLaunch'
 import { ensurePreload } from '../src/startup/preloadAssets'
 import { initializeConnectivity } from '../src/stores/connectivityStore'
+import i18n from 'i18next'
 import { useGameStore } from '../src/stores/gameStore'
+import { useUiStore } from '../src/stores/uiStore'
 import { FORMAT_DEFAULTS } from '../src/stores/multiplayerStore'
 import { usePreferencesStore } from '../src/stores/preferencesStore'
 import { prepare } from './cards'
@@ -91,9 +93,35 @@ function Tip() {
 /** Remembers the game, so the deck builder can offer the way back to one that was left. */
 function Keep() {
   const over = useGameStore(s => s.gameState?.waiting_for?.type === 'GameOver')
+  // While creatures are being picked, a tap on a card's small signs picks the card.
+  const picking = useUiStore(s => s.combatMode !== null)
+  useEffect(() => void document.body.toggleAttribute('data-picking', picking), [picking])
   useEffect(() => localStorage.setItem('table-game', location.hash), [])
   useEffect(() => void (over && localStorage.removeItem('table-game')), [over])
   return null
+}
+/** One line about what just happened, for the things the table would otherwise do in silence. */
+function Say() {
+  const [text, set] = useState('')
+  useEffect(() => {
+    let k = 0
+    const on = (e: Event) => (set((e as CustomEvent<string>).detail), clearTimeout(k), (k = window.setTimeout(() => set(''), 3600)))
+    addEventListener('lw-say', on)
+    return () => (removeEventListener('lw-say', on), clearTimeout(k))
+  }, [])
+  return <div className="lw-say" role="status">{text && <p>{text}</p>}</div>
+}
+/** Out of a full table: no need to sit through the rest. */
+function Out() {
+  const out = useGameStore(s => s.gameState?.waiting_for?.type !== 'GameOver' && !!(s.gameState?.players.find(p => p.id === 0) as { is_eliminated?: boolean } | undefined)?.is_eliminated)
+  const [watch, setWatch] = useState(false)
+  if (!out || watch) return null
+  return (
+    <div className="lw-tip" role="status">
+      <p>You are out of this game. The others play on.</p>
+      <div className="lw-two"><button onClick={() => (localStorage.removeItem('table-game'), leave())}>Back to the deck</button><button onClick={() => setWatch(true)}>Keep watching</button></div>
+    </div>
+  )
 }
 function Leave() {
   const { state } = useLocation()
@@ -105,7 +133,15 @@ function Leave() {
   return <Wait say="Back to your deck" />
 }
 
+/** phase writes for a mouse. On a touch screen the same lines say tap. */
+function touchWords() {
+  const turn = (v: any): any => typeof v === 'string'
+    ? v.replace(/double-click or drag to play/g, 'tap Cast, or drag it up').replace(/^\(shift-click[^)]*\)$/, '').replace(/[Rr]ight-click/g, m => (m[0] === 'R' ? 'Hold' : 'hold')).replace(/\bClick/g, 'Tap').replace(/\bclick/g, 'tap').replace(/([Tt])aping/g, '$1apping')
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, turn(x)])) : v
+  for (const ns of ['game', 'common']) i18n.addResourceBundle('en', ns, turn(i18n.getResourceBundle('en', ns)), true, true)
+}
 async function begin() {
+  if (matchMedia('(pointer: coarse)').matches) touchWords()
   installHiddenDocumentMotion()
   await initializeConnectivity()
   // First visit: our own manners. Anything changed in the table's settings afterwards is kept.
@@ -114,7 +150,7 @@ async function begin() {
     prefs.setState({ boardBackground: 'custom', customBackgroundUrl: new URL('board.svg', HERE).href, logPanelLastChoice: 'closed', battlefieldCardDisplay: 'full_card', musicMuted: true, musicVolume: 0, sfxVolume: 55, nativeEngineEnabled: false, telemetryEnabled: false, showFoilEffects: false, showCardPreviewFooter: false } as never)
     localStorage.setItem('table-set', '1')
   }
-  prefs.setState({ sfxMuted: localStorage.getItem('sound') === 'off', telemetryEnabled: false, nativeEngineEnabled: false, dismissedSandboxToolsNudge: true, dismissedReportCardNudge: true } as never)
+  prefs.setState({ sfxMuted: localStorage.getItem('sound') === 'off', telemetryEnabled: false, nativeEngineEnabled: false, dismissedSandboxToolsNudge: true, dismissedFlowHelpNudge: matchMedia("(max-width: 640px)").matches, dismissedReportCardNudge: true } as never)
   void ensurePreload()
   createRoot(document.getElementById('root')!).render(
     <HashRouter>
@@ -124,7 +160,7 @@ async function begin() {
             <CardFoilClockProvider>
               <Routes>
                 <Route path="/" element={<Start />} />
-                <Route path="/game/:id" element={<><GamePage /><Tip /><Keep /></>} />
+                <Route path="/game/:id" element={<><GamePage /><Tip /><Keep /><Say /><Out /></>} />
                 <Route path="*" element={<Leave />} />
               </Routes>
             </CardFoilClockProvider>

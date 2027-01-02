@@ -55,11 +55,24 @@ const clear: Plugin = {
       [/zone\/ZoneViewer\.tsx/, 'const zoneLabel = t(ZONE_TITLE_KEYS[zone]);', 'const zoneLabel = whose(playerId, t(ZONE_TITLE_KEYS[zone]));', `import { whose } from ${here}\n`],
       [/board\/CommanderDamage\.tsx/, '      {entriesForVictim.map(', '      <span className="text-[9px] font-semibold leading-tight text-slate-200">Commander damage</span>\n      {entriesForVictim.map('],
     ]
-    for (const [file, was, now, head = ''] of swaps) {
+    // On a phone: the commander had no button to cast it, Confirm fell off the screen beside Decline, a creature that
+    // must attack was only refused afterwards, prompts began mid-sentence, and a refused card did not say so.
+    swaps.push(
+      [/zone\/CommanderCardZone\.tsx/, '      </CardCarrySurface>\n    </motion.button>\n    </div>\n  );\n  if (!railHome) return card;', '      </CardCarrySurface>\n    </motion.button>\n    {canCast && ownCommander && !interactionDisabled && <button type="button" className="lw-cast" onClick={() => dispatchAction(castAction!)}>Cast</button>}\n    </div>\n  );\n  if (!railHome) return card;'],
+      [/cardChoice\/libraryModals\.tsx/, '<div className="flex gap-2 max-lg:', '<div className="flex max-sm:flex-col-reverse gap-2 max-lg:'],
+      [/board\/ActionButton\.tsx/, '      setCombatMode("attackers");\n    } else if', '      setCombatMode("attackers");\n      const duty = waitingFor?.type === "DeclareAttackers" ? Object.entries(waitingFor.data.attacker_constraints ?? {}).filter(([id, r]) => (r as any).kind === "MustAttack" && offeredAttackerIds.includes(Number(id))).map(([id]) => Number(id)) : [];\n      if (duty.length > 0) { selectAllAttackers(duty); window.dispatchEvent(new CustomEvent("lw-say", { detail: duty.length === 1 ? "One creature must attack, so it is already chosen." : `${duty.length} creatures must attack, so they are already chosen.` })); }\n    } else if'],
+      [/targeting\/TargetingOverlay\.tsx/, '<RichLabel text={overlayPrompt} />', '<RichLabel text={/^[a-z]/.test(String(overlayPrompt)) ? `Choose ${overlayPrompt}` : overlayPrompt} />'],
+      [/hooks\/useCardGesture\.ts/, '    setRefusing(true);\n', '    setRefusing(true);\n    window.dispatchEvent(new CustomEvent("lw-say", { detail: "You can’t play that right now: not enough mana, or not the moment for it." }));\n'],
+      [/stores\/uiStore\.ts/, '  toggleManualManaOverride: () =>\n    set((s) => ({ manualManaOverride: !s.manualManaOverride })),', '  toggleManualManaOverride: () => {\n    set((s) => ({ manualManaOverride: !s.manualManaOverride }));\n    window.dispatchEvent(new CustomEvent("lw-say", { detail: useUiStore.getState().manualManaOverride ? "You now choose which lands pay." : "Lands pay by themselves again." }));\n  },'],
+      [/modal\/PriorZoneChoices\.tsx/, '{chosen.public_name && `${chosen.public_name} · `}\n                <span>{t("priorZoneChoices.object", { id: chosen.id })}</span>', '{chosen.public_name ?? "A hidden card"}'],
+    )
+    let now = code
+    for (const [file, was, next, head = ''] of swaps) {
       if (!file.test(id.split('?')[0])) continue
-      if (!code.includes(was)) this.error(`${file} has changed, so the table could not be made clearer there`)
-      return { code: head + code.replace(was, () => now), map: null }
+      if (!now.includes(was)) this.error(`${file} has changed, so the table could not be made clearer there`)
+      now = head + now.replace(was, () => next)
     }
+    if (now !== code) return { code: now, map: null }
   },
 }
 // The table has nothing that opens a replay file, so the end of a game does not offer to save one.
