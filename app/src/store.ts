@@ -239,6 +239,12 @@ export function redo() {
   past.push(store.now)
   show({ ...d, changed: later(store.now) })
 }
+/** Whether leaving a deck should land on the list of decks rather than the top of the front page. */
+export const aim = { decks: false }
+export function toDecks() {
+  aim.decks = true
+  openDeck(null)
+}
 export function openDeck(d: Deck | null) {
   past = []
   future = []

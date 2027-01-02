@@ -16,7 +16,7 @@ import { Play } from './Play'
 import { Name, Sheet, toast } from './pieces'
 import { Search } from './Search'
 import { Share } from './Share'
-import { canRedo, canUndo, change, openDeck, plain, redo, refuse, undo, useStore } from './store'
+import { canRedo, canUndo, change, openDeck, toDecks, plain, redo, refuse, undo, useStore } from './store'
 import { program } from './program'
 import { About } from './Settings'
 import { table } from './theme'
@@ -172,9 +172,9 @@ export function DeckView({ deck }: { deck: Deck }) {
   const tags: [string, string][] = [...deck.tags.map(t => ['tag:' + t.id, t.name] as [string, string]), ...(a?.roles ?? []).filter(r => r.id !== 'land').map(r => ['role:' + r.id, r.name] as [string, string])]
   return (
     <div className={`deck${wide ? ' wide' : ''}${bare ? ' bare' : ''}`} style={{ ...table(a?.identity ?? 0), '--left': widths[0] + 'px', '--right': widths[1] + 'px' } as React.CSSProperties}>
-      {wide && !program && <nav className="site-links" aria-label="Website"><a className="name" href="/" onClick={home}><img src="/mark.svg" alt="" width="36" height="26" />Lotusweft</a>{PLACES.map(([to, n]) => <a key={to} href={to}>{n}</a>)}</nav>}
+      {wide && !program && <nav className="site-links" aria-label="Website"><a className="name" href="/" onClick={home}><img src="/mark.svg" alt="" width="36" height="26" />Lotusweft</a><a href="/" onClick={home}>Home</a>{PLACES.map(([to, n]) => <a key={to} href={to}>{n}</a>)}</nav>}
       <header className="top">
-        {wide || program ? <button className="plain" onClick={() => openDeck(null)}>Decks</button> : <Places settings={() => setSettings(true)} />}
+        {wide || program ? <button className="plain" onClick={toDecks}>Decks</button> : <Places settings={() => setSettings(true)} />}
         {guest ? <h1 className="title">{name}</h1> : <input className="title" aria-label="Deck name" value={deck.name} placeholder={name} onChange={e => change(() => ({ name: e.target.value }))} />}
         {a && (
           <p className="facts">
@@ -253,7 +253,7 @@ function Places({ settings }: { settings: () => void }) {
   return (
     <details className="places-menu" ref={box}>
       <summary><img src="/mark.svg" alt="" width="36" height="26" />Menu</summary>
-      <nav aria-label="Website"><button onClick={() => openDeck(null)}>All my decks</button><button onClick={() => (box.current?.removeAttribute('open'), settings())}>Settings</button>{PLACES.map(([to, n]) => <a key={to} href={to}>{n}</a>)}</nav>
+      <nav aria-label="Website"><button onClick={() => openDeck(null)}>Home</button><button onClick={toDecks}>All my decks</button><button onClick={() => (box.current?.removeAttribute('open'), settings())}>Settings</button>{PLACES.map(([to, n]) => <a key={to} href={to}>{n}</a>)}</nav>
     </details>
   )
 }

@@ -78,7 +78,7 @@ export function Home() {
         </div>
       </section>
       {decks.length > 0 && (
-        <section>
+        <section id="decks">
           <h2>Your decks</h2>
           <div className="decks">{decks.map(d => <DeckTile key={d.id} d={d} />)}</div>
         </section>

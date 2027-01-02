@@ -13,7 +13,6 @@
       if (!window.program && !location.hash && document.referrer.startsWith(location.origin + '/') && performance.getEntriesByType('navigation')[0]?.type === 'navigate') localStorage.removeItem('last')
       document.documentElement.dataset.at = window.program ? 'program' : /^#d=/.test(location.hash) || localStorage.getItem('last') ? 'deck' : 'home'
       if (localStorage.getItem('still')) document.documentElement.dataset.still = ''
-      if (localStorage.getItem('decks')) document.documentElement.dataset.known = ''
     </script>
     <link rel="manifest" href="./app.webmanifest" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />

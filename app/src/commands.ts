@@ -1,7 +1,7 @@
 import { ask } from './engine'
 import { toast } from './pieces'
 import { program, SITE } from './program'
-import { blank, canRedo, canUndo, fromFile, openDeck, redo, store, toFile, undo } from './store'
+import { blank, canRedo, canUndo, fromFile, openDeck, toDecks, redo, store, toFile, undo } from './store'
 import type { Import } from './Home'
 
 // Everything the program's menus can do. Screens listen for the parts that are theirs.
@@ -51,7 +51,7 @@ export const MENUS: [string, (Command | null)[]][] = [
     } },
     tab('share', 'Share and versions'),
     null,
-    { id: 'close', name: 'Back to your decks', keys: 'Ctrl+W', when: deck, go: () => openDeck(null) },
+    { id: 'close', name: 'Back to your decks', keys: 'Ctrl+W', when: deck, go: toDecks },
     { id: 'settings', name: 'Settings', keys: 'Ctrl+,', go: () => home('settings') },
     { id: 'quit', name: 'Exit', keys: 'Alt+F4', go: () => program!.quit() },
   ]],

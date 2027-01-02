@@ -12,11 +12,11 @@ import { DeckView } from './DeckView'
 import { start, useStatus } from './engine'
 import { Home, Loading } from './Home'
 import { Toast, toast } from './pieces'
-import { fromLink, load, useStore, visit } from './store'
+import { aim, fromLink, load, openDeck, store, useStore, visit } from './store'
 
 function App() {
   const { ready } = useStatus()
-  const { now, loaded, light, decks } = useStore()
+  const { now, loaded, light } = useStore()
   useEffect(() => {
     document.documentElement.dataset.light = light
   }, [light])
@@ -40,11 +40,30 @@ function App() {
     if (!loaded) return
     const root = document.documentElement
     const at = program ? 'program' : now ? 'deck' : 'home'
-    if (root.dataset.at !== at) scrollTo(0, 0)
+    const moved = root.dataset.at !== at
     root.dataset.at = at
-    root.toggleAttribute('data-known', decks.length > 0)
-    decks.length ? localStorage.setItem('decks', '1') : localStorage.removeItem('decks')
-  }, [loaded, now, decks.length])
+    if (moved) scrollTo(0, 0)
+    if (at === 'home' && aim.decks) document.getElementById('decks')?.scrollIntoView()
+    aim.decks = false
+  }, [loaded, now])
+  // The browser's Back button leaves a deck the way it leaves a page.
+  const came = useRef(false)
+  useEffect(() => {
+    if (!loaded || program) return
+    const was = history.state?.deck, id = now?.id
+    if (id && id !== was) came.current && !was ? history.pushState({ deck: id }, '', location.pathname) : history.replaceState({ deck: id }, '')
+    if (!id && was) history.pushState(null, '', location.pathname)
+    came.current = true
+  }, [loaded, now?.id])
+  useEffect(() => {
+    if (program) return
+    const moved = () => {
+      const id = history.state?.deck
+      if (store.loaded && id !== store.now?.id) openDeck(store.decks.find(d => d.id === id) ?? null)
+    }
+    addEventListener('popstate', moved)
+    return () => removeEventListener('popstate', moved)
+  }, [])
   // The curtain: a fanfare when the program opens, a chord when a deck does.
   const began = useRef(false)
   useEffect(() => {
