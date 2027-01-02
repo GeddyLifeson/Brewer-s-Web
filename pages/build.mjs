@@ -232,13 +232,20 @@ const gallery = (tiles, attrs = '', none = 'Nothing') => `<ul class="gallery"${a
 const fan = (list, eager) => `<div class="fan">${list.map(c => img(c, 'small', eager)).join('')}</div>`
 
 const byName = [...chosen.keys()].sort((a, b) => front(a).localeCompare(front(b)))
+// Everybody else who can lead a deck, for the search on that page. gallery.js fetches it at the first key or tap.
+const ids = themes.map(([id]) => id), leads = new Map()
+ids.forEach((id, k) => ask('commanders', { plan: { [id]: 1 }, take: 5000 }).forEach(([c]) => leads.set(c, [...(leads.get(c) ?? []), k])))
+const rest = ranked.filter(c => !has(c) && !cards[c].ban)
+const everybody = JSON.stringify({ picture: manifest.pictures.small, themes: themes.map(t => [t[0], t[1]]), all: rest.map(c => [front(c), letters(cards[c].c ?? ''), cards[c].v ?? 0, leads.get(c) ?? [], cards[c].id, cards[c].i, cards[c].it]) })
+const everybodyFile = `commanders.${createHash('sha256').update(everybody).digest('hex').slice(0, 8)}.json`
+write(everybodyFile, everybody)
 page('/commanders', { title: 'Commander deck ideas: hidden gems for every commander', about: `Deck ideas for ${byName.length} commanders, each with hidden gems, the reason they fit, and combos.`,
   script: 'gallery.js',
-  body: `<h1>Pick your commander</h1><p>${byName.length} commanders, each with cards that suit it and the reason why. Less-played cards come first. Every other commander is in the <a href="/#start">deck builder</a>.</p>
+  body: `<h1>Pick your commander</h1><p>${byName.length} commanders, each with cards that suit it and the reason why. Less-played cards come first. Search finds the other ${rest.length.toLocaleString('en-US')} too, ready to build.</p>
 ${finder('Find a commander', `${planets}
 <select name="t" aria-label="Theme">${options([['', 'Any theme'], ...themes])}</select>
-<select name="s" aria-label="Order">${options([['', 'By name'], ['cost', 'Lowest cost first'], ['combos', 'Most combos']])}</select>`)}
-${gallery(byName.map((c, k) => { const f = facts.get(c), named = f.themes.map(id => engines.find(e => e[0] === id)?.[1]).filter(Boolean); return `<li data-c="${letters(cards[c].c ?? '')}" data-t=" ${f.themes.join(' ')} " data-v="${cards[c].v ?? 0}" data-k="${f.combos}"><a href="/commanders/${slug(cards[c].n)}">${img(c, 'small', k < 5)}<h2>${esc(front(c))}</h2></a><p>${esc(named.slice(0, 2).join(', ') || f.kinds.join(', ') || clip(cards[c].x || cards[c].f?.[0]?.x || ''))}</p>${pips(cards[c].c ?? '', f.combos ? `${f.combos}${f.combos === 5 ? '+' : ''} combo${f.combos === 1 ? '' : 's'}` : '')}</li>` }), '', 'Nobody')}` })
+<select name="s" aria-label="Order">${options([['', 'Ideas first'], ['name', 'By name'], ['cost', 'Lowest cost first'], ['combos', 'Most combos']])}</select>`)}
+${gallery(byName.map((c, k) => { const f = facts.get(c), named = f.themes.map(id => engines.find(e => e[0] === id)?.[1]).filter(Boolean); return `<li data-c="${letters(cards[c].c ?? '')}" data-t=" ${f.themes.join(' ')} " data-v="${cards[c].v ?? 0}" data-k="${f.combos}"><a href="/commanders/${slug(cards[c].n)}">${img(c, 'small', k < 5)}<h2>${esc(front(c))}</h2></a><p>${esc(named.slice(0, 2).join(', ') || f.kinds.join(', ') || clip(cards[c].x || cards[c].f?.[0]?.x || ''))}</p>${pips(cards[c].c ?? '', f.combos ? `${f.combos}${f.combos === 5 ? '+' : ''} combo${f.combos === 1 ? '' : 's'}` : '')}</li>` }), ` data-rest="/${everybodyFile}"`, 'Nobody')}` })
 const newest = [...boxesDone].sort((a, b) => b.e.localeCompare(a.e))
 // A collector's edition is the same deck in shinier cards, so it gets a line below instead of a second picture.
 const twin = p => p.n.endsWith(" Collector's Edition") && newest.some(o => p.n.startsWith(o.n + ' '))

@@ -1,7 +1,9 @@
 // The picture galleries (commanders, precons, themes): filters what is already on the page, and remembers the choice in the address.
-const form = document.querySelector('.finder'), list = document.querySelector('.gallery'), all = [...list.children]
+const form = document.querySelector('.finder'), list = document.querySelector('.gallery')
+let all = [...list.children]
 const more = document.querySelector('.more'), nobody = document.querySelector('.nobody'), count = form.querySelector('.count')
-const words = new Map(all.map(li => [li, li.textContent.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')]))
+const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+const words = new Map(all.map(li => [li, plain(li.textContent)]))
 const STEP = 60
 const what = list.dataset.what ?? 'commanders', selects = [...form.querySelectorAll('select')]
 const name = li => li.querySelector('h2').textContent
@@ -26,11 +28,14 @@ const show = () => {
   nobody.hidden = fits.length > 0
   count.textContent = fits.length === all.length ? '' : `${fits.length} of ${all.length} ${what}`
 }
+const starts = (li, q) => q.every(w => (' ' + plain(name(li))).includes(' ' + w))
 const find = first => {
-  const f = new FormData(form), q = f.get('q').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/\s+/).filter(Boolean), c = f.getAll('c'), t = f.get('t') ?? '', s = f.get('s') ?? ''
+  const f = new FormData(form), q = plain(f.get('q')).split(/\s+/).filter(Boolean), c = f.getAll('c'), t = f.get('t') ?? '', s = f.get('s') ?? ''
   // Picking colours means a deck in exactly those colours.
   fits = all.filter(li => (!c.length || (li.dataset.c.length === c.length && c.every(l => li.dataset.c.includes(l)))) && (!t || li.dataset.t.includes(` ${t} `)) && q.every(w => words.get(li).includes(w)))
   if (ORDER[s]) fits = [...fits].sort(ORDER[s])
+  // Names with a word that starts that way come before names that only contain it.
+  else if (q.length) fits = [...fits].sort((x, y) => starts(y, q) - starts(x, q))
   const put = () => (list.append(...fits), show())
   const address = new URLSearchParams([['q', f.get('q').trim()], ['c', c.join('')], ['t', t], ['s', s]].filter(x => x[1]))
   history.replaceState(null, '', address.size ? '?' + address : location.pathname)
@@ -46,9 +51,30 @@ for (const pick of selects) pick.value = was.get(pick.name) ?? '', pick.selected
 form.hidden = false
 find(true)
 
+// The commanders without a page of their own join at the first key or tap, and open in the builder.
+let asked
+const join = () => asked ??= list.dataset.rest && fetch(list.dataset.rest).then(r => (r.ok ? r.json() : Promise.reject())).then(({ picture, themes, all: others }) => {
+  const box = document.createElement('template')
+  all = all.concat(others.map(([name, c, v, t, id, art, stamp]) => {
+    box.innerHTML = `<li data-c="${c}" data-t=" ${t.map(k => themes[k][0]).join(' ')} " data-v="${v}" data-k="0"><a><img width="488" height="680" loading="lazy"><h2></h2></a><p></p><p class="pips">${[...c].map(l => `<i class="p${l}"></i>`).join('')}<span>Build it</span></p></li>`
+    const li = box.content.firstChild, img = li.querySelector('img'), n = new TextEncoder().encode(name)
+    img.alt = name + ' Magic card'
+    img.src = picture.replace('{side}', 'front').replace('{a}', art[0]).replace('{b}', art[1]).replace('{id}', art).replace('{stamp}', stamp)
+    li.querySelector('h2').textContent = name
+    li.querySelector('p').textContent = t.slice(0, 2).map(k => themes[k][1]).join(', ')
+    li.querySelector('a').href = '/#d=' + btoa(String.fromCharCode(1, 1, n.length, ...n, 1, ...id.replaceAll('-', '').match(/../g).map(x => parseInt(x, 16)))).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
+    words.set(li, plain(li.textContent))
+    return li
+  }))
+  find(true)
+}).catch(() => (asked = undefined))
+if (location.search) join()
+
 let wait
 form.addEventListener('submit', e => e.preventDefault())
+form.addEventListener('focusin', join)
 form.addEventListener('input', e => {
+  join()
   room = STEP
   // Colourless means no colours at all.
   if (e.target.name === 'c' && e.target.checked) for (const box of form.querySelectorAll('[name=c]')) if ((box.value === 'C') !== (e.target.value === 'C')) box.checked = false
@@ -57,7 +83,7 @@ form.addEventListener('input', e => {
   clearTimeout(wait)
   e.target.type === 'search' ? (wait = setTimeout(() => find(true), 120)) : find()
 })
-more.onclick = () => ((room += STEP), play('tap'), show())
+more.onclick = () => (join(), (room += STEP), play('tap'), show())
 nobody.querySelector('button').onclick = () => (form.reset(), form.querySelectorAll('input').forEach(i => (i.type === 'checkbox' ? (i.checked = false) : (i.value = ''))), selects.forEach(pick => (pick.value = '')), play('tab'), find())
 form.querySelector('.luck').onclick = () => {
   const one = (fits.length ? fits : all)[Math.floor(Math.random() * (fits.length || all.length))]

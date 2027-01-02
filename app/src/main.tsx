@@ -53,7 +53,8 @@ function App() {
     const was = history.state?.deck, id = now?.id
     if (id && id !== was) came.current && !was ? history.pushState({ deck: id }, '', location.pathname) : history.replaceState({ deck: id }, '')
     if (!id && was) history.pushState(null, '', location.pathname)
-    came.current = true
+    // A deck that came by link is still on its way, and takes the place of this page.
+    came.current ||= !!id || !location.hash.startsWith('#d=')
   }, [loaded, now?.id])
   useEffect(() => {
     if (program) return
